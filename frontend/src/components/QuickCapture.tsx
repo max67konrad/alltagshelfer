@@ -7,6 +7,7 @@ import { dateTimeInput, errorMessage } from '../pages/dailyUtils'
 import type { ProjectTaskPriority } from '../types'
 import Icon from '../ui/Icon'
 import { interpretQuickCapture } from '../quickCaptureParser'
+import { useLiquidPointer } from '../ui/liquid/useLiquidPointer'
 
 export type CaptureMode = 'task' | 'reminder' | 'note'
 export const DATA_CHANGED_EVENT = 'alltagshelfer:data-changed'
@@ -36,11 +37,18 @@ export default function QuickCapture({ initialMode, initialText = '', onClose, o
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
+  const panelGlass = useLiquidPointer<HTMLElement>()
   const suggestion = useMemo(() => interpretQuickCapture(title), [title])
   const [suggestionApplied, setSuggestionApplied] = useState(false)
 
   useEffect(() => {
     inputRef.current?.focus()
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      panelGlass.ref.current?.animate([
+        { opacity: 0, transform: 'translate3d(0,24px,0) scale(.95)' },
+        { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' },
+      ], { duration: 390, easing: 'cubic-bezier(.15,.95,.25,1)' })
+    }
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose() }
@@ -111,7 +119,7 @@ export default function QuickCapture({ initialMode, initialText = '', onClose, o
 
   return <div className="ah-capture-overlay">
     <button className="ah-capture-backdrop" type="button" aria-label="Schnellerfassung schließen" onClick={onClose} />
-    <section className="ah-capture-panel" role="dialog" aria-modal="true" aria-labelledby="ah-capture-title">
+    <section className="ah-capture-panel ah-liquid-panel ah-liquid-surface" {...panelGlass} role="dialog" aria-modal="true" aria-labelledby="ah-capture-title">
       <div className="ah-capture-grabber" aria-hidden="true" />
       <div className="ah-capture-heading">
         <div><span className="ah-card-kicker">SCHNELLERFASSUNG</span><h2 id="ah-capture-title">Gedanken direkt festhalten.</h2></div>
