@@ -39,12 +39,12 @@
 
     cd /opt/ideas-ai
     docker compose config --quiet
-    docker compose build api frontend
-    docker compose up -d --no-deps api frontend
-    docker compose ps api frontend
+    docker compose build api calendar-sync frontend
+    docker compose up -d --no-deps api calendar-sync frontend
+    docker compose ps api calendar-sync frontend
     curl -fsS http://10.10.10.5:3000/api/health
 
-Erwartet: API-Health-Version 0.17.0; Sidebar/Heute/Einstellungen ebenfalls v0.17.0. Kein docker compose down -v, keine Änderung an Docker-Volumes, Datenbank oder .env.
+Erwartet: API-Health-Version 0.17.0; Sidebar/Heute/Einstellungen ebenfalls v0.17.0. WICHTIG: Neben api auch calendar-sync neu bauen/starten, da der Sync-Worker importierte iCloud-Einzeltermine erst mit dieser Version als editierbar markiert. Kein docker compose down -v, keine Änderung an Docker-Volumes, Datenbank oder .env.
 
 ## Funktionstest
 
