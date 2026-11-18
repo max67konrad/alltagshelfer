@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 import os
 import re
+import time
 from typing import Annotated
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -39,6 +40,8 @@ from app.schemas import (
 )
 from app.services.action_intent import plan_explicit_actions
 from app.services.ai import AIServiceError, plain_completion
+from app.services.ai_providers import ProviderError, complete_text
+from app.routes.ai_models import get_selected_model, record_metric
 from app.services.assistant_lifecycle import (
     execute_lifecycle_action,
     plan_lifecycle_action,
@@ -538,15 +541,38 @@ def chat(payload: CentralAssistantChatRequest, db: DbSession, user: CurrentUser)
                     f"LETZTER CHATVERLAUF:\n{history_text}\n\n"
                     f"NEUE NACHRICHT:\n{content}"
                 )
+                model_key = get_selected_model(db, user.id)
+                ai_started = time.perf_counter()
+                reply = None
                 try:
-                    assistant_text = plain_completion(
-                        CENTRAL_SYSTEM_PROMPT,
-                        prompt,
-                        max_completion_tokens=700,
-                        temperature=0.25,
-                    )
-                except AIServiceError as exc:
+                    if model_key == "groq":
+                        # Keep the existing Groq path untouched, including AI_MODEL
+                        # and the testable behaviour in old chat workflows.
+                        assistant_text = plain_completion(
+                            CENTRAL_SYSTEM_PROMPT,
+                            prompt,
+                            max_completion_tokens=700,
+                            temperature=0.25,
+                        )
+                    else:
+                        reply = complete_text(
+                            model_key,
+                            system_prompt=CENTRAL_SYSTEM_PROMPT,
+                            user_content=prompt,
+                            max_output_tokens=1600,
+                            temperature=0.25,
+                        )
+                        assistant_text = reply.text
+                except (AIServiceError, ProviderError) as exc:
+                    # Never silently switch to a different company: personal
+                    # calendar, task and chat context is provider-sensitive.
                     raise HTTPException(status_code=502, detail=str(exc)) from exc
+                record_metric(
+                    db, user.id, "chat", model_key, success=True,
+                    duration_ms=(reply.duration_ms if reply is not None else
+                                 round((time.perf_counter() - ai_started) * 1000)),
+                    reply=reply,
+                )
 
     confirmation_payload = confirmation.model_dump(mode="json") if confirmation else None
     assistant_row = _save_message(

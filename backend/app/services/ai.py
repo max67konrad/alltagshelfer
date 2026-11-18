@@ -308,11 +308,23 @@ def get_client() -> Groq:
     )
 
 
+# Free-tier eligible Groq model IDs. Even a later manual .env change
+# must not silently switch Alltagshelfer to a different paid model.
+FREE_GROQ_MODELS = frozenset({
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
+    "qwen/qwen3.8-27b",
+})
+
+
 def get_model() -> str:
-    return os.getenv(
-        "AI_MODEL",
-        "openai/gpt-oss-120b"
-    )
+    model = os.getenv("AI_MODEL", "openai/gpt-oss-120b").strip()
+    if model not in FREE_GROQ_MODELS:
+        raise AIServiceError(
+            "AI_MODEL ist nicht fuer Alltagshelfer Free-Only freigegeben. "
+            "Verwende openai/gpt-oss-120b und einen kostenlosen Groq-Account."
+        )
+    return model
 
 
 def get_reasoning_effort() -> str:
