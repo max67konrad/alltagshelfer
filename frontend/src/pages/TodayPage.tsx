@@ -52,9 +52,11 @@ export default function TodayPage() {
         getTasks('personal'), getReminders(),
       ])
       if (e.status === 'fulfilled') { setEvents(e.value); setCalendarLoaded(true) }
-      else setCalendarLoaded(false)
+      else { setEvents([]); setCalendarLoaded(false) }
       if (t.status === 'fulfilled') setTasks(t.value)
+      else setTasks([])
       if (r.status === 'fulfilled') setReminders(r.value)
+      else setReminders([])
       if ([e, t, r].some(x => x.status === 'rejected')) {
         setError('Einige Daten konnten nicht geladen werden. Falls du unterwegs bist, prüfe WireGuard und lade erneut.')
       }
