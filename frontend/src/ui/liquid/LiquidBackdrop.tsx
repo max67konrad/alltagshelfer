@@ -108,35 +108,40 @@ export default function LiquidBackdrop() {
     let frame = 0
     let running = true
     let lastFrame = -Infinity
+    let lastScrollAt = -Infinity
+    let glassQuality = loadAppearance().glass
+    canvas.style.display = glassQuality === 'reduced' ? 'none' : 'block'
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
     const systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)')
 
     function updateSize() {
       if (!canvas || !gl) return
-      const preferences = loadAppearance()
-      const dpr = Math.min(window.devicePixelRatio || 1, preferences.glass === 'immersive' ? 2 : 1.25)
+      const dpr = Math.min(window.devicePixelRatio || 1, glassQuality === 'immersive' ? 2 : 1.25)
       const width = Math.max(1, Math.round(window.innerWidth * dpr))
       const height = Math.max(1, Math.round(window.innerHeight * dpr))
       if (canvas.width !== width || canvas.height !== height) {
         canvas.width = width
         canvas.height = height
+        gl.viewport(0, 0, width, height)
       }
-      gl.viewport(0, 0, width, height)
     }
     function onPointer(event: PointerEvent) {
+      // Touch movement is already used for page scrolling; don't waste frames
+      // updating decorative pointer lighting under the user's finger.
+      if (event.pointerType === 'touch') return
       pointer.x = event.clientX / Math.max(window.innerWidth, 1)
       pointer.y = event.clientY / Math.max(window.innerHeight, 1)
     }
     function render(time: number) {
       if (!running || !gl || !canvas) return
-      const preferences = loadAppearance()
-      const reduced = preferences.glass === 'reduced'
-      canvas.style.display = reduced ? 'none' : 'block'
-      if (reduced || document.visibilityState === 'hidden') {
+      if (glassQuality === 'reduced' || document.visibilityState === 'hidden') {
         frame = 0
         return
       }
-      const interval = preferences.glass === 'immersive' ? 1000 / 60 : 1000 / 30
+      // Large iOS backdrop blurs compete for GPU time while the user scrolls.
+      // Keep the shader alive but draw much less often during scroll momentum.
+      const isScrolling = time - lastScrollAt < 180
+      const interval = isScrolling ? 1000 / 12 : glassQuality === 'immersive' ? 1000 / 60 : 1000 / 30
       if (time - lastFrame >= interval || motionQuery.matches) {
         lastFrame = time
         updateSize()
@@ -161,10 +166,17 @@ export default function LiquidBackdrop() {
       if (document.visibilityState === 'visible') restart()
       else window.cancelAnimationFrame(frame)
     }
-    const onAppearance = () => restart()
+    const onScroll = () => { lastScrollAt = performance.now() }
+    const onAppearance = () => {
+      glassQuality = loadAppearance().glass
+      canvas.style.display = glassQuality === 'reduced' ? 'none' : 'block'
+      restart()
+    }
     const onRestore = () => restart()
     window.addEventListener('pointermove', onPointer, { passive: true })
     window.addEventListener('resize', restart, { passive: true })
+    // Capture nested chat/calendar scrolling, not only the document itself.
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true })
     window.addEventListener(APPEARANCE_CHANGED, onAppearance)
     document.addEventListener('visibilitychange', onVisibility)
     motionQuery.addEventListener?.('change', restart)
@@ -176,6 +188,7 @@ export default function LiquidBackdrop() {
       window.cancelAnimationFrame(frame)
       window.removeEventListener('pointermove', onPointer)
       window.removeEventListener('resize', restart)
+      document.removeEventListener('scroll', onScroll, true)
       window.removeEventListener(APPEARANCE_CHANGED, onAppearance)
       document.removeEventListener('visibilitychange', onVisibility)
       motionQuery.removeEventListener?.('change', restart)
