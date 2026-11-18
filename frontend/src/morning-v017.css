@@ -1,0 +1,95 @@
+/* v0.17: morning cockpit, designed for fast action rather than decorative cards. */
+.ah17-morning {
+  margin: 0 0 23px;
+  padding: clamp(18px, 2.4vw, 26px);
+  border: 1px solid rgba(142, 166, 201, .24);
+  border-radius: 18px;
+  background: #1a2638;
+  box-shadow: none;
+}
+.ah17-morning-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 19px;
+}
+.ah17-morning-top h2 { margin: 4px 0 0; font-size: 20px; letter-spacing: -.025em; }
+.ah17-morning-date { color: var(--ah-muted); font-size: 12px; white-space: nowrap; }
+.ah17-morning-main { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 17px; }
+.ah17-morning-icon {
+  width: 43px; height: 43px; border-radius: 12px; flex: none;
+  display: grid; place-items: center;
+  color: #c0cfe8; background: rgba(108, 130, 171, .19);
+}
+.ah17-morning-main > div { min-width: 0; }
+.ah17-morning-main small { font-size: 10px; letter-spacing: .09em; color: #a5b9d7; font-weight: 730; }
+.ah17-morning-main h3 {
+  font-size: clamp(19px, 2.4vw, 25px); line-height: 1.25;
+  margin: 6px 0 7px; letter-spacing: -.026em; overflow-wrap: anywhere;
+}
+.ah17-morning-main p { font-size: 13px; color: var(--ah-muted); margin: 0; line-height: 1.55; }
+.ah17-morning-pulse {
+  display: flex; flex-wrap: wrap; gap: 9px 22px;
+  border-top: 1px solid var(--ah-line);
+  border-bottom: 1px solid var(--ah-line);
+  padding: 12px 0; margin-bottom: 4px;
+}
+.ah17-morning-pulse span { font-size: 12px; color: var(--ah-muted); }
+.ah17-morning-pulse b { color: var(--ah-text); font-weight: 750; }
+.ah17-morning-action {
+  min-width: 0; display: flex; align-items: center; gap: 11px;
+  padding: 13px 0; border-bottom: 1px solid rgba(167, 183, 207, .11);
+}
+.ah17-morning-bullet {
+  width: 34px; height: 34px; flex: none;
+  display: grid; place-items: center; background: rgba(137, 160, 200, .12);
+  border-radius: 10px; color: #b4c6e2;
+}
+.ah17-morning-copy { flex: 1; min-width: 0; }
+.ah17-morning-copy b {
+  font-size: 13px; display: block; font-weight: 660;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ah17-morning-copy small { font-size: 11px; color: var(--ah-muted); display: block; margin-top: 4px; }
+.ah17-mini-button {
+  flex: none; border: 1px solid rgba(151, 174, 212, .35);
+  border-radius: 9px; color: #e2e9f5; background: rgba(110, 135, 181, .14);
+  min-height: 37px; padding: 8px 12px; font-size: 12px; font-weight: 670;
+}
+.ah17-mini-primary { color: white; background: #526b9b; }
+.ah17-mini-button:hover:not(:disabled) { background: #6077a6; }
+.ah17-morning-link:hover { color: #cbd7eb; }
+.ah17-morning-link > svg:last-child { color: #8da3c2; }
+.ah17-morning-free {
+  display: flex; gap: 9px; align-items: center; flex-wrap: wrap;
+  padding: 13px 0 4px; color: #b4c9df; font-size: 12px;
+}
+.ah17-morning-free > svg { color: #87bca9; }
+.ah17-morning-free b { color: #dce7f4; }
+.ah17-morning-free a { margin-left: auto; text-decoration: underline; text-underline-offset: 3px; }
+.ah17-morning-warning { margin: 10px 0; }
+.ah17-morning-empty { padding: 17px 0 4px; color: var(--ah-muted); font-size: 12px; }
+.ah17-morning-footer {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  padding-top: 17px; margin-top: 12px; border-top: 1px solid var(--ah-line);
+}
+.ah17-morning-footer a {
+  display: inline-flex; align-items: center; gap: 7px;
+  min-height: 36px; padding: 7px 10px; border-radius: 9px;
+  font-size: 12px; color: #c9d6ed;
+  background: rgba(118, 142, 180, .11);
+  border: 1px solid rgba(146, 167, 202, .2);
+}
+.ah17-morning-footer a:hover { background: rgba(118, 142, 180, .24); }
+@media (max-width: 760px) {
+  .ah17-morning { border-radius: 16px; padding: 17px 15px; }
+  .ah17-morning-top { display: block; }
+  .ah17-morning-top h2 { font-size: 19px; }
+  .ah17-morning-date { display: block; margin-top: 7px; }
+  .ah17-morning-main { gap: 11px; }
+  .ah17-morning-icon { width: 36px; height: 36px; }
+  .ah17-morning-main h3 { font-size: 20px; }
+  .ah17-morning-pulse { gap: 9px 14px; }
+  .ah17-morning-copy b { white-space: normal; }
+}
