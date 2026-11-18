@@ -29,7 +29,7 @@ test('GPU effect is progressive and pauses in background / reduced mode', () => 
   const shader = read('src/ui/liquid/LiquidBackdrop.tsx')
   assert.match(shader, /getContext\('webgl2'/)
   assert.match(shader, /document\.visibilityState/)
-  assert.match(shader, /preferences\.glass === 'reduced'/)
+  assert.match(shader, /glassQuality === 'reduced'/)
   assert.match(shader, /cancelAnimationFrame/)
   assert.match(shader, /gl\.deleteProgram\(program\)/)
 })
