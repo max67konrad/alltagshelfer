@@ -182,6 +182,6 @@ export default function TodayPage() {
         <Link className="ah-card-footer" to="/homelab">Homelab öffnen <span>↗</span></Link>
       </section>}
     </div>
-    <p className="ah-footer-note">Alltagshelfer · v0.15.2 · {dayKey(now)} · <Link to="/settings">Kacheln anpassen</Link></p>
+    <p className="ah-footer-note">Alltagshelfer · v0.16.0 · {dayKey(now)} · <Link to="/settings">Kacheln anpassen</Link></p>
   </div>
 }
