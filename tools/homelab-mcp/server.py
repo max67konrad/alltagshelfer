@@ -5,7 +5,7 @@ The MCP server exposes no shell, Docker exec, logs, secrets or write actions.
 """
 from __future__ import annotations
 
-from mcp.server import MCPServer
+from mcp.server.mcpserver import MCPServer
 
 from checks import container_status, host_resources, source_version
 
