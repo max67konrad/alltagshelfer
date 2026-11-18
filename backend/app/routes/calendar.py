@@ -43,6 +43,7 @@ from app.schemas import (
 from app.services.ai import AIServiceError, generate_day_plan
 from app.services.calendar_sync import (
     CalendarSyncError,
+    CalendarSyncConflict,
     ICLOUD_SERVER_URL,
     discover_calendars,
     disconnect_integration,
@@ -528,6 +529,8 @@ def update_external_calendar(
     if "enabled" in data:
         calendar.enabled = bool(data["enabled"])
     if data.get("is_default_target") is True:
+        if not calendar.writable:
+            raise HTTPException(status_code=422, detail="Dieser iCloud-Kalender ist nicht beschreibbar.")
         others = db.scalars(select(ExternalCalendar)).all()
         for other in others:
             other.is_default_target = other.id == calendar.id
@@ -616,8 +619,8 @@ def create_event(payload: CalendarEventCreate, db: DbSession):
     external_calendar = None
     if payload.external_calendar_id is not None:
         external_calendar = db.get(ExternalCalendar, payload.external_calendar_id)
-        if external_calendar is None or not external_calendar.enabled:
-            raise HTTPException(status_code=422, detail="External calendar not available")
+        if external_calendar is None or not external_calendar.enabled or not external_calendar.writable:
+            raise HTTPException(status_code=422, detail="iCloud-Kalender nicht verfuegbar oder schreibgeschuetzt.")
     event = CalendarEvent(
         title=payload.title.strip(),
         description=payload.description.strip() if payload.description and payload.description.strip() else None,
@@ -652,6 +655,14 @@ def update_event(event_id: int, payload: CalendarEventUpdate, db: DbSession):
             status_code=409,
             detail="Dieser iCloud-Termin ist schreibgeschuetzt. Bearbeite ihn in Apple Kalender.",
         )
+    expected_remote = {
+        "title": event.title,
+        "description": event.description,
+        "start_at": event.start_at,
+        "end_at": event.end_at,
+        "all_day": event.all_day,
+        "location": event.location,
+    }
     data = payload.model_dump(exclude_unset=True)
     project_id = data.get("project_id", event.project_id)
     task_id = data.get("task_id", event.task_id)
@@ -676,8 +687,11 @@ def update_event(event_id: int, payload: CalendarEventUpdate, db: DbSession):
     try:
         if event.external_calendar_id is not None:
             db.flush()
-            update_remote_event(db, event)
+            update_remote_event(db, event, expected=expected_remote)
         db.commit()
+    except CalendarSyncConflict as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except CalendarSyncError as exc:
         db.rollback()
         raise HTTPException(status_code=502, detail=str(exc)) from exc
@@ -700,6 +714,9 @@ def delete_event(event_id: int, db: DbSession):
             delete_remote_event(db, event)
         db.delete(event)
         db.commit()
+    except CalendarSyncConflict as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     except CalendarSyncError as exc:
         db.rollback()
         raise HTTPException(status_code=502, detail=str(exc)) from exc
