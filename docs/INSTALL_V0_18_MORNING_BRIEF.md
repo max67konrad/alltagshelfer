@@ -113,7 +113,11 @@ oder Screenshots veröffentlichen.
 - Die derzeitigen persönlichen Aufgaben nutzen die bestehende globale
   Inbox-Tabelle. Für ein echtes Mehrbenutzersystem wird in einem separaten
   Release eine strenge per-user Zuordnung der Aufgaben/Erinnerungen benötigt.
-  **Bis dahin keine fremden Benutzer mit eigenen privaten Daten anschließen.**
+  **Sicherheitsgrenze:** Sobald mehr als ein aktiver Alltagshelfer-Benutzer
+  vorhanden ist, verhindert das Backend die Telegram-Zustellung; dies schützt
+  globale Inbox- und Erinnerungsdaten vor Weitergabe an andere Accounts.
+  Erst nach sauberer Benutzerzuordnung kann der Versand für mehrere User
+  freigegeben werden.
 - Bei Bot-Ausfällen sind automatische Zustellungen bewusst at-most-once;
   manuelle \`/morgen\`-Abfrage bleibt verfügbar.
 - iPhone-Push ohne HTTPS bleibt technisch limitiert; Telegram arbeitet
