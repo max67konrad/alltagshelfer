@@ -22,6 +22,7 @@ export type IconName =
   | 'globe'
   | 'sparkle'
   | 'clock'
+  | 'sunrise'
   | 'target'
   | 'chart'
   | 'send'
@@ -84,6 +85,8 @@ function paths(name: IconName) {
       return <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></>
     case 'sparkle':
       return <><path d="m12 3 1.3 3.7L17 8l-3.7 1.3L12 13l-1.3-3.7L7 8l3.7-1.3L12 3Z" /><path d="m5 15 .8 2.2L8 18l-2.2.8L5 21l-.8-2.2L2 18l2.2-.8L5 15ZM19 13l.7 1.8 1.8.7-1.8.7L19 18l-.7-1.8-1.8-.7 1.8-.7L19 13Z" /></>
+    case 'sunrise':
+      return <><path d="M2 20h20M4 16h2M18 16h2M12 4v3M5.6 7.6l2 2M18.4 7.6l-2 2" /><path d="M7 16a5 5 0 0 1 10 0" /></>
     case 'clock':
       return <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>
     case 'target':
