@@ -34,3 +34,14 @@ export function audioUploadError(status: number): string {
   if (status === 502 || status === 503) return 'Spracherkennung ist gerade nicht erreichbar. Der Text kann weiterhin getippt werden.'
   return 'Die Spracherkennung ist fehlgeschlagen. Bitte versuche es erneut.'
 }
+
+
+export function voiceUploadFilename(audio: Blob): string {
+  if (typeof File !== 'undefined' && audio instanceof File) {
+    const extension = audio.name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1]
+    if (extension && ['m4a', 'mp4', 'mp3', 'wav', 'ogg', 'webm', 'flac', 'mpeg', 'mpga'].includes(extension)) {
+      return 'alltagshelfer-sprache.' + extension
+    }
+  }
+  return 'alltagshelfer-sprache.' + audioExtension(audio.type)
+}
