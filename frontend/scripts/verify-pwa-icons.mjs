@@ -20,10 +20,11 @@ for (const [name, dimension] of [
   assert.ok(file.length > 6000, name + ': unexpectedly tiny placeholder')
   console.log('Verified '+name+': '+dimension+'x'+dimension)
 }
+const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8')
 const manifest = JSON.parse(readFileSync(new URL('../dist/manifest.webmanifest', import.meta.url), 'utf8'))
 assert.ok(html.includes('rel="apple-touch-icon"'))
-assert.ok(html.includes('/icons/alltagshelfer-ah-180.png?v=0.17.1'))
+assert.ok(html.includes('/icons/alltagshelfer-ah-180.png?v=' + version))
 assert.ok(manifest.icons.some(icon => icon.src.includes('/alltagshelfer-ah-192.png')))
 assert.ok(manifest.icons.some(icon => icon.src.includes('/alltagshelfer-ah-512.png')))
 console.log('PWA icon links and iOS touch icon verified')
