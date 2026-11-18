@@ -186,6 +186,15 @@ export default function VoiceInput({
   }
 
   const busy = phase !== 'idle'
+  const microphoneAvailable = typeof window !== 'undefined' && window.isSecureContext &&
+    typeof navigator.mediaDevices?.getUserMedia === 'function' && typeof MediaRecorder !== 'undefined'
+  const fileInput = <label className={'ah24-voice-file' + (disabled ? ' is-disabled' : '')}>
+    <Icon name="file-audio" size={16}/>
+    <span>{compact ? 'Datei' : 'Audiodatei auswählen'}</span>
+    <input type="file" accept=".m4a,.mp4,.mp3,.ogg,.wav,.webm,audio/*"
+      aria-label="Aufgenommene Audiodatei zur Transkription auswählen"
+      disabled={disabled} onChange={event => { void chooseFile(event) }}/>
+  </label>
   return <div className={'ah24-voice-input' + (compact ? ' is-compact' : '')}>
     <div className="ah24-voice-controls">
       <button type="button" className={'ah24-voice-button' + (phase === 'recording' ? ' is-recording' : '')}
@@ -202,18 +211,14 @@ export default function VoiceInput({
       {phase === 'requesting' && <span className="ah24-voice-status" role="status">Mikrofon wird geöffnet …</span>}
       {phase === 'transcribing' && <span className="ah24-voice-status" role="status">Erkenne Sprache …</span>}
       {busy && <button type="button" className="ah24-voice-cancel" onClick={cancelRecording}>Abbrechen</button>}
-      {!busy && <label className={'ah24-voice-file' + (disabled ? ' is-disabled' : '')}>
-        <Icon name="file-audio" size={16}/>
-        <span>{compact ? 'Datei' : 'Audiodatei auswählen'}</span>
-        <input type="file" accept=".m4a,.mp4,.mp3,.ogg,.wav,.webm,audio/*"
-          aria-label="Aufgenommene Audiodatei zur Transkription auswählen"
-          disabled={disabled} onChange={event => { void chooseFile(event) }}/>
-      </label>}
+      {!busy && (microphoneAvailable
+        ? <details className="ah24-voice-alternative"><summary>Alternative: Audiodatei</summary>{fileInput}</details>
+        : fileInput)}
     </div>
     {error && <p className="ah24-voice-error" role="alert">{error}</p>}
     {notice && <p className="ah24-voice-notice" role="status">{notice}</p>}
     {!compact && <p className="ah24-voice-privacy">
-      Das Mikrofon wird nur auf Knopfdruck aktiviert. Nach „Beenden“ wird die Aufnahme über deinen Server an Groq Whisper gesendet; der erkannte Text wird vor dem Speichern geprüft.
+      Mikrofon nur auf Knopfdruck · Groq Whisper erkennt deine Sprache · du bestätigst den Text vor dem Speichern.
     </p>}
     {compact && context === 'chat' && <span className="ah24-voice-compact-hint">Sprachtext vor dem Senden prüfen</span>}
   </div>
