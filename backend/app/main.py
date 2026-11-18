@@ -24,7 +24,7 @@ PUBLIC_ORIGIN = os.getenv("PUBLIC_ORIGIN", "").strip().rstrip("/")
 app = FastAPI(
     title="Alltagshelfer API",
     description="Selbstgehosteter Alltagsassistent mit Kalender, Aufgaben, Erinnerungen und Homelab",
-    version="0.20.0",
+    version="0.24.0",
 )
 
 # Block browser cross-origin writes when externally exposed. Non-browser bot requests
@@ -49,7 +49,7 @@ async def verify_browser_origin(request: Request, call_next):
 
 @app.get("/health", tags=["system"])
 async def health():
-    return {"status": "ok", "name": "Alltagshelfer", "version": "0.20.0"}
+    return {"status": "ok", "name": "Alltagshelfer", "version": "0.24.0"}
 
 app.include_router(auth_router)
 app.include_router(central_assistant_router)
