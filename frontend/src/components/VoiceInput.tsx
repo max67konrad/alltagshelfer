@@ -114,7 +114,7 @@ export default function VoiceInput({
         return
       }
       stream.current = granted
-      const preferred = preferredRecorderMime(mime => MediaRecorder.isTypeSupported(mime))
+      const preferred = preferredRecorderMime(mime => typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(mime))
       const active = preferred
         ? new MediaRecorder(granted, { mimeType: preferred })
         : new MediaRecorder(granted)
@@ -122,6 +122,7 @@ export default function VoiceInput({
       const chunks: Blob[] = []
       active.ondataavailable = event => { if (event.data.size > 0) chunks.push(event.data) }
       active.onerror = () => {
+        generation.current++
         stopHardware()
         if (alive.current && generation.current === requestId) {
           setError('Die Mikrofonaufnahme wurde unterbrochen. Versuch es erneut.')
