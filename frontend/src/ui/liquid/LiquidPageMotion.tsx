@@ -9,9 +9,12 @@ export default function LiquidPageMotion() {
   const location = useLocation()
   const contentRef = useRef<HTMLElement>(null)
   useEffect(() => {
+    // On iPhone the user should see the new page immediately. A 330ms fade
+    // made tab switches appear blocked even after navigation had completed.
     const el = contentRef.current
     if (!el || typeof el.animate !== 'function'
-      || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      || window.matchMedia('(max-width: 760px)').matches) return
     // The assistant's composer has a fixed mobile viewport. Animating a
     // transform on its ancestor creates a new containing block for position:fixed
     // in Safari and can move the composer underneath the floating dock.
