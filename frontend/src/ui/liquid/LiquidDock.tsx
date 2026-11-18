@@ -22,14 +22,23 @@ export default function LiquidDock({ main, secondary }: Props) {
   const lensRef = useRef<HTMLSpanElement>(null)
   const firstMoreRef = useRef<HTMLAnchorElement>(null)
   const sheetRef = useRef<HTMLElement>(null)
+  const moreButtonRef = useRef<HTMLButtonElement>(null)
   const kinematics = useRef({ x: 0, width: 0, vx: 0, vw: 0, initialized: false })
   const primary = main.slice(0, 4)
   const overflow = [...main.slice(4), ...secondary]
   const selected = primary.findIndex(tab => tab.to === location.pathname)
-  const activeIndex = selected >= 0 ? selected : 4
+  // Opening the More sheet moves the selection lens onto More, even when the
+  // underlying route is still a primary tab (e.g. Calendar).
+  const activeIndex = moreOpen || selected < 0 ? 4 : selected
   const otherActive = overflow.some(tab => tab.to === location.pathname)
 
   useEffect(() => { setMoreOpen(false) }, [location.pathname])
+
+  function closeMore() {
+    setMoreOpen(false)
+    // Restore keyboard focus to the control that opened the sheet.
+    requestAnimationFrame(() => moreButtonRef.current?.focus())
+  }
 
   useEffect(() => {
     const nav = navRef.current
@@ -120,7 +129,7 @@ export default function LiquidDock({ main, secondary }: Props) {
   function onDialogKey(event: KeyboardEvent<HTMLElement>) {
     if (event.key === 'Escape') {
       event.preventDefault()
-      setMoreOpen(false)
+      closeMore()
     }
     if (event.key !== 'Tab') return
     const focusables = sheetRef.current?.querySelectorAll<HTMLElement>('a[href],button:not([disabled])')
@@ -145,7 +154,7 @@ export default function LiquidDock({ main, secondary }: Props) {
         onClick={() => setMoreOpen(false)}>
         <Icon name={tab.icon} size={21}/><span>{tab.label}</span>
       </NavLink>)}
-      <button type="button" data-liquid-tab className={'ah-liquid-tab ah-dock-more' + (otherActive || moreOpen ? ' is-active' : '')}
+      <button ref={moreButtonRef} type="button" data-liquid-tab className={'ah-liquid-tab ah-dock-more' + (otherActive || moreOpen ? ' is-active' : '')}
         aria-label="Weitere Bereiche öffnen" aria-expanded={moreOpen} aria-haspopup="dialog"
         onClick={() => setMoreOpen(value => !value)}>
         <Icon name="dashboard" size={21}/><span>Mehr</span>
@@ -153,14 +162,14 @@ export default function LiquidDock({ main, secondary }: Props) {
     </nav>
     {moreOpen && <div className="ah-liquid-more-overlay">
       <button type="button" className="ah-liquid-more-backdrop"
-        aria-label="Weitere Bereiche schließen" onClick={() => setMoreOpen(false)}/>
+        aria-label="Weitere Bereiche schließen" onClick={closeMore}/>
       <section ref={sheetRef} role="dialog" aria-modal="true" aria-labelledby="ah-liquid-more-title"
         className="ah-liquid-more-sheet ah-liquid-surface" onKeyDown={onDialogKey}>
         <header className="ah-liquid-more-head">
           <div><span className="ah-card-kicker">ALLTAGSHELFER</span>
             <h2 id="ah-liquid-more-title">Weitere Bereiche</h2></div>
           <button className="ah-icon-btn" type="button" aria-label="Schließen"
-            onClick={() => setMoreOpen(false)}><Icon name="logout" size={19}/></button>
+            onClick={closeMore}><Icon name="logout" size={19}/></button>
         </header>
         <div className="ah-liquid-more-grid">
           {overflow.map((tab, index) => <NavLink key={tab.to} ref={index === 0 ? firstMoreRef : undefined}
