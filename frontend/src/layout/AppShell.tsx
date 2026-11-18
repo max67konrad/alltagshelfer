@@ -31,6 +31,7 @@ export default function AppShell() {
   const [message, setMessage] = useState('')
   const [online, setOnline] = useState(navigator.onLine)
   const [commandOpen, setCommandOpen] = useState(false)
+  const [captureText, setCaptureText] = useState('')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try { return localStorage.getItem('alltagshelfer.sidebar-collapsed.v1') === 'true' }
     catch { return false }
@@ -71,9 +72,18 @@ export default function AppShell() {
     return next
   }, { replace: true }), [setParams])
   function openCapture(mode: CaptureMode = 'task') {
+    setCaptureText('')
     setParams(current => {
       const next = new URLSearchParams(current)
       next.set('capture', mode)
+      return next
+    })
+  }
+  function captureSentence(text: string) {
+    setCaptureText(text)
+    setParams(current => {
+      const next = new URLSearchParams(current)
+      next.set('capture', 'task')
       return next
     })
   }
@@ -127,7 +137,7 @@ export default function AppShell() {
         {tabs.map(item => <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `ah-tab${isActive ? ' is-active' : ''}`}><Icon name={item.icon} size={21}/><span>{item.label}</span></NavLink>)}
       </nav>
     </div>
-    {captureMode && <QuickCapture initialMode={captureMode} onClose={closeCapture} onCreated={msg => { closeCapture(); setMessage(msg) }}/>}
-    {commandOpen && <CommandPalette onClose={closeCommand} onCapture={openCapture} />}
+    {captureMode && <QuickCapture initialMode={captureMode} initialText={captureText} onClose={closeCapture} onCreated={msg => { closeCapture(); setMessage(msg) }}/>}
+    {commandOpen && <CommandPalette onClose={closeCommand} onCapture={openCapture} onCaptureText={captureSentence} />}
   </div>
 }

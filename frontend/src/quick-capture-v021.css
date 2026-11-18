@@ -1,0 +1,9 @@
+
+/* v0.21: review of deterministic free-text suggestions before saving */
+.ah-capture-suggestion{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid rgba(143,170,244,.35);border-radius:13px;padding:12px;background:rgba(107,137,217,.1);color:var(--ah-text)}
+.ah-capture-suggestion>div{display:flex;flex-direction:column;gap:5px;min-width:0;overflow-wrap:anywhere}
+.ah-capture-suggestion b{font-size:13px}
+.ah-capture-suggestion span{font-size:13px}
+.ah-capture-suggestion small{color:var(--ah-muted);font-size:12px}
+.ah-capture-suggestion button{flex:none;background:rgba(123,152,240,.23);border:1px solid rgba(147,173,250,.5);border-radius:9px;color:var(--ah-text);padding:9px 11px;min-height:40px}
+@media(max-width:440px){.ah-capture-suggestion{flex-direction:column;align-items:stretch}.ah-capture-suggestion button{align-self:flex-end}}

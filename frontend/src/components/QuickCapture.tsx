@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { createGlobalTask } from '../taskApi'
 import { createReminder } from '../reminderApi'
@@ -6,12 +6,14 @@ import { createNote } from '../noteApi'
 import { dateTimeInput, errorMessage } from '../pages/dailyUtils'
 import type { ProjectTaskPriority } from '../types'
 import Icon from '../ui/Icon'
+import { interpretQuickCapture } from '../quickCaptureParser'
 
 export type CaptureMode = 'task' | 'reminder' | 'note'
 export const DATA_CHANGED_EVENT = 'alltagshelfer:data-changed'
 
 type Props = {
   initialMode: CaptureMode
+  initialText?: string
   onClose: () => void
   onCreated: (message: string) => void
 }
@@ -23,9 +25,9 @@ function tomorrowMorning(): Date {
   return day
 }
 
-export default function QuickCapture({ initialMode, onClose, onCreated }: Props) {
+export default function QuickCapture({ initialMode, initialText = '', onClose, onCreated }: Props) {
   const [mode, setMode] = useState<CaptureMode>(initialMode)
-  const [title, setTitle] = useState('')
+  const [title, setTitle] = useState(initialText)
   const [details, setDetails] = useState('')
   const [due, setDue] = useState(dateTimeInput(new Date(Date.now() + 60 * 60 * 1000)))
   const [taskDue, setTaskDue] = useState('')
@@ -34,6 +36,8 @@ export default function QuickCapture({ initialMode, onClose, onCreated }: Props)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
+  const suggestion = useMemo(() => interpretQuickCapture(title), [title])
+  const [suggestionApplied, setSuggestionApplied] = useState(false)
 
   useEffect(() => {
     inputRef.current?.focus()
@@ -46,6 +50,23 @@ export default function QuickCapture({ initialMode, onClose, onCreated }: Props)
       window.removeEventListener('keydown', onKeyDown)
     }
   }, [onClose])
+
+  function applySuggestion() {
+    if (!suggestion.recognized || saving) return
+    setMode(suggestion.mode)
+    setTitle(suggestion.title)
+    if (suggestion.mode === 'reminder') {
+      // No invented reminder time: make the user choose one if the sentence has none.
+      setDue(suggestion.when ? dateTimeInput(suggestion.when) : '')
+    }
+    if (suggestion.mode === 'task' && suggestion.when) {
+      setTaskDue(dateTimeInput(suggestion.when))
+      setShowDetails(true)
+    }
+    setSuggestionApplied(true)
+    setError('')
+    inputRef.current?.focus()
+  }
 
   function changeMode(next: CaptureMode) {
     if (saving) return
@@ -103,7 +124,15 @@ export default function QuickCapture({ initialMode, onClose, onCreated }: Props)
       </div>
       <form onSubmit={(event) => void save(event)} className="ah-capture-form">
         <label htmlFor="ah-capture-title-input">{mode === 'reminder' ? 'Woran soll ich dich erinnern?' : mode === 'task' ? 'Was möchtest du erledigen?' : 'Was möchtest du festhalten?'}</label>
-        <input ref={inputRef} id="ah-capture-title-input" required maxLength={mode === 'task' ? 300 : 200} value={title} onChange={(event) => setTitle(event.target.value)} placeholder={mode === 'task' ? 'z. B. Rechnung bezahlen' : mode === 'reminder' ? 'z. B. Paket abholen' : 'z. B. Idee für morgen'} />
+        <input ref={inputRef} id="ah-capture-title-input" required maxLength={mode === 'task' ? 300 : 200} value={title} onChange={(event) => { setTitle(event.target.value); setSuggestionApplied(false) }} placeholder={mode === 'task' ? 'z. B. Rechnung bezahlen' : mode === 'reminder' ? 'z. B. Paket abholen' : 'z. B. Idee für morgen'} />
+        {!suggestionApplied && suggestion.recognized && title.trim() !== suggestion.title && <div className="ah-capture-suggestion" role="status">
+          <div><b>Vorschlag: {suggestion.mode === 'task' ? 'Aufgabe' : suggestion.mode === 'reminder' ? 'Erinnerung' : 'Notiz'}</b>
+            <span>{suggestion.title}{suggestion.when ? ' · ' + suggestion.when.toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span>
+            {suggestion.dateWithoutTime && <small>Keine Uhrzeit erkannt. Bitte bei Bedarf selbst ergänzen.</small>}
+            {suggestion.inferredNextDay && <small>Die angegebene Uhrzeit ist heute vorbei; morgen vorgeschlagen.</small>}
+          </div>
+          <button type="button" onClick={applySuggestion}>Übernehmen</button>
+        </div>}
         {mode === 'reminder' && <div className="ah-capture-schedule">
           <div className="ah-capture-presets">
             <button type="button" onClick={() => setDue(dateTimeInput(new Date(Date.now() + 60 * 60 * 1000)))}>In 1 Stunde</button>

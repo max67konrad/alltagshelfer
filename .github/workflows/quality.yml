@@ -28,6 +28,10 @@ jobs:
         run: npm run build
       - name: Verify iOS and PWA icons
         run: node frontend/scripts/verify-pwa-icons.mjs
+      - name: Test natural quick-capture parsing
+        env:
+          TZ: Europe/Berlin
+        run: node --experimental-strip-types --test frontend/tests/quickCaptureParser.test.mjs
       - name: Test morning prioritization
         env:
           TZ: Europe/Berlin
