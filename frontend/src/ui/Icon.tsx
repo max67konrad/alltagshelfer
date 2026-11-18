@@ -35,6 +35,10 @@ export type IconName =
   | 'storage'
   | 'shield'
   | 'plus'
+  | 'microphone'
+  | 'square'
+  | 'file-audio'
+  | 'volume-2'
 
 interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
   name: IconName
@@ -43,6 +47,14 @@ interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'name'> {
 
 function paths(name: IconName) {
   switch (name) {
+    case 'microphone':
+      return <><rect x="9" y="3" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" /></>
+    case 'square':
+      return <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none" />
+    case 'file-audio':
+      return <><path d="M5 3h10l4 4v14H5zM15 3v5h4"/><path d="M9 12v5a2 2 0 1 0 2 2v-5l4-1" /></>
+    case 'volume-2':
+      return <><path d="M4 9v6h4l5 4V5L8 9H4"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></>
     case 'plus':
       return <path d="M12 5v14M5 12h14" />
     case 'dashboard':

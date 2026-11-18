@@ -8,6 +8,8 @@ import type { AssistantConversation, CentralAssistantMessage } from '../types'
 import Icon from '../ui/Icon'
 import AIModelControl from '../components/AIModelControl'
 import { errorMessage } from './dailyUtils'
+import VoiceInput from '../components/VoiceInput'
+import { speakGerman, stopSpeech, supportsSpeechOutput } from '../speechOutput'
 
 const prompts = ['Was steht heute an?', 'Welche Erinnerungen stehen an?', 'Ist im Homelab alles okay?', 'Was sollte ich als Nächstes tun?']
 const ACTIVE_CHAT_KEY = 'alltagshelfer-active-conversation-v0141'
@@ -31,12 +33,6 @@ function setActiveChat(id: number | null) {
   else sessionStorage.setItem(ACTIVE_CHAT_KEY, String(id))
 }
 
-type Recognition = { lang: string; start: () => void; onresult: ((event: {results: ArrayLike<ArrayLike<{transcript: string}>>}) => void) | null; onerror: (()=>void) | null }
-function recognitionConstructor(): (new () => Recognition) | undefined {
-  const speechWindow = window as typeof window & { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition }
-  return speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition
-}
-
 export default function DailyAssistantPage() {
   const [conversations, setConversations] = useState<AssistantConversation[]>([])
   const [activeId, setActiveId] = useState<number | null>(() => initiallySelectedConversation())
@@ -47,6 +43,8 @@ export default function DailyAssistantPage() {
   const [historyOpen, setHistoryOpen] = useState(false)
   const [error, setError] = useState('')
   const [pendingText, setPendingText] = useState('')
+  const [voicePanelOpen, setVoicePanelOpen] = useState(false)
+  const [readReplies, setReadReplies] = useState(false)
   const logRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -72,6 +70,8 @@ export default function DailyAssistantPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  useEffect(() => () => stopSpeech(), [])
+
   useEffect(() => {
     const log = logRef.current
     if (log) log.scrollTop = log.scrollHeight
@@ -84,6 +84,7 @@ export default function DailyAssistantPage() {
     try {
       const result = await sendAssistantMessage(content, null, activeId, activeId === null)
       setMessages(current => [...current, result.user_message, result.assistant_message])
+      if (readReplies) speakGerman(result.assistant_message.content)
       setActiveId(result.conversation_id)
       setActiveChat(result.conversation_id)
       // Updating the list must never turn a successful send into an error.
@@ -96,12 +97,14 @@ export default function DailyAssistantPage() {
 
   function newChat() {
     if (sending) return
+    stopSpeech()
     setActiveId(null); setActiveChat(null); setMessages([]); setInput('')
     setError(''); setHistoryOpen(false)
   }
 
   async function openChat(id: number) {
     if (sending) return
+    stopSpeech()
     setHistoryOpen(false); setLoading(true); setError('')
     try {
       const history = await getAssistantConversationMessages(id)
@@ -129,16 +132,6 @@ export default function DailyAssistantPage() {
     } catch (err) { setError(errorMessage(err)) }
   }
 
-  function voice() {
-    const Constructor = recognitionConstructor()
-    if (!Constructor) { setError('Spracheingabe wird in diesem Browser nicht unterstützt.'); return }
-    const recognizer = new Constructor()
-    recognizer.lang = 'de-DE'
-    recognizer.onresult = event => setInput(current => [current, event.results[0]?.[0]?.transcript || ''].filter(Boolean).join(' '))
-    recognizer.onerror = () => setError('Mikrofon konnte nicht verwendet werden.')
-    try { recognizer.start() } catch { setError('Spracheingabe ist derzeit nicht verfügbar.') }
-  }
-
   function onSubmit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); void submit(input) }
   const title = activeId === null ? 'Neuer Chat' : conversations.find(c => c.id === activeId)?.title || 'Dein Chat'
 
@@ -150,6 +143,12 @@ export default function DailyAssistantPage() {
       <div className="ah-chat-toolbar-actions">
         <button className="ah-icon-btn" type="button" onClick={newChat} title="Neuen Chat beginnen" aria-label="Neuen Chat beginnen" disabled={sending}><Icon name="plus" size={20}/></button>
         <button className="ah-history-button" type="button" onClick={() => setHistoryOpen(true)} aria-label="Alte Chats anzeigen"><Icon name="notes" size={18}/><span>Verlauf</span></button>
+        <button className={'ah24-read-toggle' + (readReplies ? ' is-active' : '')}
+          type="button" aria-pressed={readReplies} title="KI-Antworten vorlesen"
+          disabled={!supportsSpeechOutput()}
+          onClick={() => { setReadReplies(value => !value); stopSpeech() }}>
+          <Icon name="volume-2" size={18}/><span>{readReplies ? 'Stimme an' : 'Stimme aus'}</span>
+        </button>
       </div>
     </div>
     <AIModelControl compact />
@@ -165,17 +164,30 @@ export default function DailyAssistantPage() {
         {messages.map(m => <div key={m.id} className={`ah-message ${m.role === 'user' ? 'is-me' : 'is-ai'}`}>
           <span className="ah-message-person">{m.role === 'user' ? 'Du' : 'Alltagshelfer'}</span>
           <div className="ah-message-bubble">{m.content}{m.actions?.map((a,i) => <p className="ah-action-result" key={i}>{a.message}</p>)}{m.confirmation?.status === 'pending' && <p className="ah-muted">Diese Aktion benötigt eine Bestätigung im Legacy-Modus.</p>}</div>
+          {m.role === 'assistant' && supportsSpeechOutput() && <button type="button"
+            className="ah24-listen-button" aria-label="Antwort vorlesen" onClick={() => { if (!speakGerman(m.content)) setError('Vorlesen wird auf diesem Gerät nicht unterstützt.') }}>
+            <Icon name="volume-2" size={15}/> Vorlesen
+          </button>}
         </div>)}
         {pendingText && <div className="ah-message is-me ah-pending"><span className="ah-message-person">Du</span><div className="ah-message-bubble">{pendingText}</div></div>}
         {sending && <div className="ah-message is-ai"><span className="ah-message-person">Alltagshelfer</span><div className="ah-message-bubble ah-typing">Antwort wird erstellt <span>···</span></div></div>}
       </div>
       {error && <p className="ah-notice ah-error ah-chat-error" role="alert">{error}</p>}
+      {voicePanelOpen && <div className="ah24-chat-voice">
+        <VoiceInput compact context="chat" disabled={sending || loading}
+          onBegin={stopSpeech} onTranscript={text => {
+            setInput(current => [current.trim(), text].filter(Boolean).join(' ').slice(0, 5000))
+            setVoicePanelOpen(false)
+          }}/>
+      </div>}
       <form onSubmit={onSubmit} className="ah-chat-form">
-        <button type="button" className="ah-icon-btn" aria-label="Spracheingabe" title="Spracheingabe" onClick={voice}><Icon name="activity" size={20}/></button>
+        <button type="button" className={'ah-icon-btn ah24-chat-mic' + (voicePanelOpen ? ' is-active' : '')}
+          aria-label="Spracheingabe öffnen" aria-expanded={voicePanelOpen} title="Mit Alltagshelfer sprechen"
+          onClick={() => { stopSpeech(); setVoicePanelOpen(value => !value) }}><Icon name="microphone" size={20}/></button>
         <textarea aria-label="Nachricht an Alltagshelfer" rows={1} placeholder="Nachricht schreiben …" value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(input) }}}/>
         <button className="ah-send-btn" type="submit" disabled={!input.trim() || sending || loading} aria-label="Senden"><Icon name="send" size={20}/></button>
       </form>
-      <p className="ah-chat-disclaimer">Antworten über dein gewähltes KI-Modell · Verlauf auf deinem Server gespeichert</p>
+      <p className="ah-chat-disclaimer">Sprachtexte vor dem Senden prüfen · Antworten über dein gewähltes kostenloses KI-Modell</p>
     </section>
     {historyOpen && <div className="ah-chat-history-overlay" role="presentation" onClick={() => setHistoryOpen(false)}>
       <aside className="ah-chat-history" role="dialog" aria-label="Frühere Unterhaltungen" aria-modal="true" onClick={event => event.stopPropagation()}>

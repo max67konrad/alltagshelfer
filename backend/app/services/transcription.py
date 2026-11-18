@@ -4,7 +4,9 @@ import httpx
 
 
 class TranscriptionError(RuntimeError):
-    pass
+    def __init__(self, message: str, *, rate_limited: bool = False):
+        super().__init__(message)
+        self.rate_limited = rate_limited
 
 
 def transcribe_audio(
@@ -26,6 +28,11 @@ def transcribe_audio(
         "AUDIO_MODEL",
         "whisper-large-v3-turbo",
     )
+    # Never accept arbitrary transcription endpoints/models via environment.
+    # Both allowed Whisper variants are supported on Groq's free tier, subject
+    # to the account's own rate limits and billing configuration.
+    if model not in {"whisper-large-v3-turbo", "whisper-large-v3"}:
+        raise TranscriptionError("Unapproved transcription model")
 
     try:
         with httpx.Client(
@@ -51,6 +58,12 @@ def transcribe_audio(
             )
             response.raise_for_status()
             payload = response.json()
+    except httpx.HTTPStatusError as exc:
+        raise TranscriptionError(
+            "Free speech quota exhausted" if exc.response.status_code == 429
+            else "Audio transcription failed",
+            rate_limited=exc.response.status_code == 429,
+        ) from exc
     except (
         httpx.HTTPError,
         ValueError,
