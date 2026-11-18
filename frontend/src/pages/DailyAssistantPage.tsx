@@ -6,6 +6,7 @@ import {
 } from '../centralAssistantApi'
 import type { AssistantConversation, CentralAssistantMessage } from '../types'
 import Icon from '../ui/Icon'
+import AIModelControl from '../components/AIModelControl'
 import { errorMessage } from './dailyUtils'
 
 const prompts = ['Was steht heute an?', 'Welche Erinnerungen stehen an?', 'Ist im Homelab alles okay?', 'Was sollte ich als Nächstes tun?']
@@ -144,13 +145,14 @@ export default function DailyAssistantPage() {
   return <div className="ah-page ah-assistant-page ah-assistant-v0141">
     <div className="ah-chat-toolbar">
       <div className="ah-chat-heading"><span className="ah-chat-heading-icon"><Icon name="sparkle" size={19}/></span>
-        <div><span className="ah-chat-label">ALLTAGSHELFER · GROQ</span><h1 title={title}>{title}</h1></div>
+        <div><span className="ah-chat-label">ALLTAGSHELFER · KI-ASSISTENT</span><h1 title={title}>{title}</h1></div>
       </div>
       <div className="ah-chat-toolbar-actions">
         <button className="ah-icon-btn" type="button" onClick={newChat} title="Neuen Chat beginnen" aria-label="Neuen Chat beginnen" disabled={sending}><Icon name="plus" size={20}/></button>
         <button className="ah-history-button" type="button" onClick={() => setHistoryOpen(true)} aria-label="Alte Chats anzeigen"><Icon name="notes" size={18}/><span>Verlauf</span></button>
       </div>
     </div>
+    <AIModelControl compact />
     <section className="ah-chat-panel" aria-label="Unterhaltung mit Alltagshelfer">
       <div ref={logRef} className="ah-chat-log" aria-live="polite">
         {loading && <p className="ah-muted">Unterhaltung wird geladen ...</p>}
@@ -173,7 +175,7 @@ export default function DailyAssistantPage() {
         <textarea aria-label="Nachricht an Alltagshelfer" rows={1} placeholder="Nachricht schreiben …" value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(input) }}}/>
         <button className="ah-send-btn" type="submit" disabled={!input.trim() || sending || loading} aria-label="Senden"><Icon name="send" size={20}/></button>
       </form>
-      <p className="ah-chat-disclaimer">Antworten über Groq · Verlauf auf deinem Server gespeichert</p>
+      <p className="ah-chat-disclaimer">Antworten über dein gewähltes KI-Modell · Verlauf auf deinem Server gespeichert</p>
     </section>
     {historyOpen && <div className="ah-chat-history-overlay" role="presentation" onClick={() => setHistoryOpen(false)}>
       <aside className="ah-chat-history" role="dialog" aria-label="Frühere Unterhaltungen" aria-modal="true" onClick={event => event.stopPropagation()}>
