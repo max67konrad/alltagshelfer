@@ -72,7 +72,8 @@ export default function TodayPage() {
     const current = new Date()
     const start = startOfDay(current)
     const end = addDays(start, 1)
-    refreshMonitor()
+    // Monitoring is secondary and is scheduled only after the personal day
+    // data finishes. It must not compete for the initial VPN connection.
 
     // Independent completion: a slow calendar must not keep task/reminder
     // counts hidden. Nothing is cached to storage or shared across accounts.
@@ -126,6 +127,7 @@ export default function TodayPage() {
       })
 
     const results = await Promise.all([calendarRequest, taskRequest, reminderRequest])
+    if (mounted.current) refreshMonitor()
     lastRefresh.current = Date.now()
     loading.current = false
     if (mounted.current) {
@@ -244,19 +246,19 @@ export default function TodayPage() {
     <div className="ah-home-grid">
       {prefs.calendar && <section className="ah-card">
         <div className="ah-section-heading"><div><span className="ah-card-kicker">DEIN ZEITPLAN</span><h2>Heute im Kalender</h2></div><Link to="/calendar" aria-label="Kalender öffnen"><Icon name="calendar" size={19}/></Link></div>
-        {events.length === 0 && <div className="ah-empty"><Icon name="calendar" size={24}/><p>{busy ? 'Termine werden geladen ...' : 'Heute sind keine Termine eingetragen.'}</p></div>}
+        {events.length === 0 && <div className="ah-empty"><Icon name="calendar" size={24}/><p>{sections.calendar === 'pending' ? 'Termine werden geladen ...' : sections.calendar === 'error' ? 'Kalender aktuell nicht erreichbar.' : 'Heute sind keine Termine eingetragen.'}</p></div>}
         <div className="ah-event-list">{events.slice(0, 6).map(event => <Link key={event.id} className="ah-event" to="/calendar"><div className="ah-event-time">{event.all_day ? 'Ganztag' : clock(event.start_at)}</div><div className="ah-event-line"/><div className="ah-event-content"><b>{event.title}</b><small>{event.location || (event.external_calendar_name ?? (event.source === 'icloud' ? 'iCloud' : 'Kalender'))}</small></div><Icon name="clock" size={15}/></Link>)}</div>
         <Link className="ah-card-footer" to="/calendar">Kalender ansehen <span>↗</span></Link>
       </section>}
       {prefs.tasks && <section className="ah-card">
         <div className="ah-section-heading"><div><span className="ah-card-kicker">FOKUS</span><h2>Deine Aufgaben</h2></div><Link to="/?capture=task" title="Aufgabe hinzufügen" aria-label="Aufgabe hinzufügen"><Icon name="plus" size={19}/></Link></div>
-        {upcoming.length === 0 && <div className="ah-empty"><Icon name="tasks" size={24}/><p>{busy ? 'Aufgaben werden geladen ...' : 'Alles erledigt. Dein Kopf ist frei.'}</p></div>}
+        {upcoming.length === 0 && <div className="ah-empty"><Icon name="tasks" size={24}/><p>{sections.tasks === 'pending' ? 'Aufgaben werden geladen ...' : sections.tasks === 'error' ? 'Aufgaben aktuell nicht erreichbar.' : 'Alles erledigt. Dein Kopf ist frei.'}</p></div>}
         <div className="ah-task-list">{upcoming.map(task => <div key={task.id} className="ah-task"><button className="ah-check" type="button" onClick={() => void complete(task)} aria-label={`${task.title} erledigen`} /><div><b>{task.title}</b><small className={isDue(task.due_date) ? 'ah-overdue' : ''}>{task.due_date ? shortDate(task.due_date) : 'Ohne Fälligkeit'}</small></div><span className={`ah-priority ${task.priority}`} /></div>)}</div>
         <Link className="ah-card-footer" to="/tasks">Alle Aufgaben <span>↗</span></Link>
       </section>}
       {prefs.reminders && <section className="ah-card ah-card-small">
         <div className="ah-section-heading"><div><span className="ah-card-kicker">NICHT VERGESSEN</span><h2>Erinnerungen</h2></div><Link to="/?capture=reminder" aria-label="Erinnerung hinzufügen"><Icon name="plus" size={19}/></Link></div>
-        {pending.length === 0 && <div className="ah-empty"><p>{busy ? 'Erinnerungen werden geladen ...' : 'Noch keine anstehenden Erinnerungen.'}</p></div>}
+        {pending.length === 0 && <div className="ah-empty"><p>{sections.reminders === 'pending' ? 'Erinnerungen werden geladen ...' : sections.reminders === 'error' ? 'Erinnerungen aktuell nicht erreichbar.' : 'Noch keine anstehenden Erinnerungen.'}</p></div>}
         {pending.slice(0, 3).map(r => <Link className="ah-reminder-row" to="/reminders" key={r.id}><span className="ah-reminder-icon"><Icon name="reminders" size={16}/></span><div><b>{r.title}</b><small>{shortDate(r.due_at)}</small></div></Link>)}
         <Link className="ah-card-footer" to="/reminders">Alle Erinnerungen <span>↗</span></Link>
       </section>}
