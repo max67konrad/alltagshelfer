@@ -121,3 +121,16 @@ html[data-ah-theme] .ah-capture-panel.ah-liquid-panel {
 @media (prefers-reduced-motion: reduce) {
   .ah-capture-panel { scroll-behavior: auto; }
 }
+
+.ah24-voice-alternative { font-size: 11px; color: var(--ah-muted); }
+.ah24-voice-alternative summary {
+  cursor: pointer;
+  list-style-position: inside;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--liquid-panel-border);
+}
+.ah24-voice-alternative .ah24-voice-file { margin: 8px 0 2px; }
