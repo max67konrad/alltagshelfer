@@ -1,0 +1,2 @@
+# MCP Python SDK v2; installed separately from Alltagshelfer production.
+mcp>=2.1,<3
