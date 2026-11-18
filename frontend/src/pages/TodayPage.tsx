@@ -9,6 +9,7 @@ import { loadHomePreferences, PREFERENCES_CHANGED } from '../preferences'
 import type { HomePreferences } from '../preferences'
 import type { CalendarEvent, GlobalTask, Reminder } from '../types'
 import Icon from '../ui/Icon'
+import { APP_VERSION } from '../version'
 import { getProxmenuxSummary } from './proxmenuxApi'
 import type { ProxmenuxSummary } from './proxmenuxApi'
 import { addDays, clock, dayKey, displayDate, errorMessage, isDue, shortDate, snoozedUntil, startOfDay } from './dailyUtils'
@@ -182,6 +183,6 @@ export default function TodayPage() {
         <Link className="ah-card-footer" to="/homelab">Homelab öffnen <span>↗</span></Link>
       </section>}
     </div>
-    <p className="ah-footer-note">Alltagshelfer · v0.16.0 · {dayKey(now)} · <Link to="/settings">Kacheln anpassen</Link></p>
+    <p className="ah-footer-note">Alltagshelfer · v{APP_VERSION} · {dayKey(now)} · <Link to="/settings">Kacheln anpassen</Link></p>
   </div>
 }
