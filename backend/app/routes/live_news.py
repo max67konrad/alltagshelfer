@@ -87,11 +87,11 @@ def _stories(
     selected_topics = set(pref.topics or [])
     rows = [
         item for item in snapshot["items"]
-        if item["source_id"] in enabled_sources
+        if bool(set(item.get("source_ids", [item["source_id"]])) & enabled_sources)
         and (topic == "all" or
              (bool(set(item["topics"]) & selected_topics) if topic == "for_you"
               else topic in item["topics"]))
-        and (source is None or item["source_id"] == source)
+        and (source is None or source in item.get("source_ids", [item["source_id"]]))
     ]
     states = _known_states(db, user.id, [item["id"] for item in rows])
     stories: list[dict] = []
