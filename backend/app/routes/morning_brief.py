@@ -164,7 +164,7 @@ def confirm_pairing(payload: LinkRequest, auth: Service, db: Db):
     ).all()
     match = next((
         item for item in pending
-        if item.pairing_expires_at is not None and item.pairing_expires_at > now
+        if item.pairing_expires_at is not None and (item.pairing_expires_at.replace(tzinfo=timezone.utc) if item.pairing_expires_at.tzinfo is None else item.pairing_expires_at) > now
     ), None)
     if match is None:
         raise HTTPException(404, "Verbindungscode ungueltig oder abgelaufen.")
