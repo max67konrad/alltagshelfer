@@ -28,6 +28,8 @@ jobs:
         run: npm run build
       - name: Verify iOS and PWA icons
         run: node frontend/scripts/verify-pwa-icons.mjs
+      - name: Test iPhone smart floating header behaviour
+        run: node --experimental-strip-types --test frontend/tests/smartHeader.test.mjs
       - name: Test progressive home loading and local performance diagnostics
         run: node --experimental-strip-types --test frontend/tests/homePerformance.test.mjs
       - name: Test isolated mobile scroll and responsive glass dock
