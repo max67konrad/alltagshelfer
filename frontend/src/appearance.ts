@@ -58,7 +58,7 @@ export function applyAppearance(preferences: AppearancePreferences): void {
 
   // Keep the iPhone browser/status-bar background in sync with the active appearance.
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-  meta?.setAttribute('content', resolved === 'dark' ? '#101728' : '#f0f4fc')
+  meta?.setAttribute('content', resolved === 'dark' ? '#0c1426' : '#ecf1fa')
 }
 
 export function saveAppearance(preferences: AppearancePreferences): void {
