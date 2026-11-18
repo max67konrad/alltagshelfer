@@ -1,0 +1,82 @@
+/* v0.16.1: calm brand refresh. This file intentionally loads last.
+   Preserve navigation, grid breakpoints and Ultrawide content sizing. */
+:root {
+  --ah-bg: #0d1420;
+  --ah-panel: #172132;
+  --ah-panel-soft: #131d2b;
+  --ah-line: rgba(167, 183, 207, .14);
+  --ah-text: #edf1f8;
+  --ah-muted: #9eacc1;
+  --ah-accent: #9aaedb;
+  --ah-violet: #b0a9d7;
+  --ah-cyan: #87bfce;
+  --ah-green: #85cbb0;
+  --ah-orange: #e2b081;
+}
+html, body { background: var(--ah-bg); }
+.ah-shell { background: var(--ah-bg); }
+.ah-sidebar { background: #0f1724; }
+.ah-header { background: rgba(15, 23, 36, .94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.ah-brand-icon { background: none; border-radius: 10px; box-shadow: none; overflow: visible; }
+.ah-brand-icon svg { display: block; border-radius: 10px; }
+.ah-brand { letter-spacing: -.035em; }
+.ah-navitem:hover { background: rgba(154, 174, 214, .09); }
+.ah-navitem.is-active { background: rgba(91, 111, 151, .21); box-shadow: inset 2px 0 #879ac7; }
+.ah-navitem.is-active svg { color: #c1cbea; }
+.ah-avatar { background: #27334a; }
+.ah-primary-action, .ah-send-btn, .ah-history-new, .auth-submit { background: #566a9e; box-shadow: none; }
+.ah-primary-action:hover, .ah-send-btn:hover, .ah-history-new:hover, .auth-submit:hover:not(:disabled) { background: #657aaf; filter: none; }
+.ah-secondary-action, .ah-icon-btn { background: rgba(143, 163, 197, .075); }
+.ah-header-add { background: rgba(112, 133, 175, .17); border-color: rgba(145, 164, 199, .3); }
+.ah-header-add:hover { background: rgba(112, 133, 175, .25); }
+.ah-stat, .ah-card, .ah-focus-card, .ah-chat-panel, .ah15-monitor-hero {
+  background: #172132;
+  border: 1px solid rgba(167, 183, 207, .15);
+  box-shadow: none;
+}
+.ah-stat:hover { border-color: rgba(167, 183, 207, .32); transform: none; }
+.ah-focus-card { background: #1b2940; }
+.ah-stat-icon.cyan { background: rgba(107, 171, 190, .15); }
+.ah-stat-icon.violet { background: rgba(142, 129, 185, .16); }
+.ah-stat-icon.orange { background: rgba(197, 146, 100, .15); }
+.ah-stat-icon.green { background: rgba(103, 178, 146, .15); }
+.ah-hero h1 em, .ah-page-heading h1 em { color: #b7c5e5; }
+.ah-kicker, .ah-card-kicker { color: #a5b3d1; }
+.ah-kicker-line { background: #8194ba; }
+.ah-event-line, .ah-event:nth-child(2n) .ah-event-line { background: #869ac2; }
+.ah-card-footer { color: #b6c8ea; }
+.ah-week-strip button.is-selected { background: #566a9e; border-color: #7185b9; }
+.ah-message.is-me .ah-message-bubble { background: #354b76; }
+.ah-chat-emblem { background: rgba(113, 137, 185, .2); color: #c3ceeb; }
+.ah-command-dialog { background: #192537; border-color: #40516b; box-shadow: 0 28px 70px #0009; }
+.ah-command-backdrop { backdrop-filter: blur(4px); }
+.ah-command-trigger { background: #152032; border-color: rgba(147, 166, 200, .21); }
+.ah-command-trigger:hover { background: #223149; border-color: #7083a6; }
+.ah-command-result:hover, .ah-command-result.is-active { background: rgba(126, 147, 186, .15); border-color: #63779c; }
+.ah-command-icon { background: rgba(110, 139, 188, .17); color: #c5d1ee; }
+.ah-capture-panel { background: #192537; border-color: #455778; box-shadow: 0 25px 65px #0009; }
+.ah15-meter-fill { background: #76b9ad; }
+.ah15-meter-fill.hot { background: #d99d72; }
+.auth-screen { background: #0d1420; }
+.auth-screen-v011::before { display: none; }
+.auth-ambient { display: none; }
+.auth-card { background: #172132; border-color: #36465f; box-shadow: 0 24px 60px #0007; }
+.auth-brand-lockup { gap: 18px; }
+.auth-brand-lockup > svg { flex: none; }
+.auth-brand-lockup h1 { margin-top: 6px; }
+.auth-input-wrap { background: #101927; border-color: #445671; }
+.auth-input-wrap:focus-within { border-color: #8298c8; box-shadow: 0 0 0 3px #8298c820; }
+.neon-eyebrow { color: #b7c7e5; }
+.ah-page { animation: none; }
+@media (max-width: 760px) {
+  .ah-header { background: rgba(15, 23, 36, .97); }
+  .ah-bottom-tabs { background: rgba(15, 23, 36, .98); border-color: rgba(167, 183, 207, .16); }
+  .ah-tab.is-active { color: #cad6f0; background: rgba(103, 130, 180, .17); }
+  .ah-header-logo .ah-brand-icon svg { width: 32px; height: 32px; }
+}
+@media (max-width: 560px) {
+  .auth-brand-lockup > svg { width: 56px; height: 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ah-stat, .ah-navitem { transition: none; }
+}
