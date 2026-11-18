@@ -230,7 +230,7 @@ export default function TodayPage() {
       <Link className="ah-stat" to="/homelab"><span className="ah-stat-icon green"><Icon name="homelab" size={19}/></span><strong>{monitor?.configured ? (monitor.online ? 'Online' : 'Prüfen') : '—'}</strong><span>Homelab</span></Link>
     </div>
 
-    {sections.calendar !== 'pending' && sections.tasks !== 'pending' && sections.reminders !== 'pending'
+    {sections.calendar !== 'pending' && sections.tasks === 'ok' && sections.reminders === 'ok'
       && <MorningCockpit
       now={now} tasks={tasks} reminders={reminders} events={events}
       calendarLoaded={calendarLoaded} workingTaskId={workingTaskId} snoozingIds={snoozingIds}
