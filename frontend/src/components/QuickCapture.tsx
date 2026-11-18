@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { FormEvent } from 'react'
 import { createGlobalTask } from '../taskApi'
 import { createReminder } from '../reminderApi'
@@ -118,7 +119,9 @@ export default function QuickCapture({ initialMode, initialText = '', onClose, o
     }
   }
 
-  return <div className="ah-capture-overlay">
+  // Keep the modal outside the fixed authenticated app shell: iOS cannot
+  // scroll nested sheets reliably through the parent overflow lock.
+  return createPortal(<div className="ah-capture-overlay">
     <button className="ah-capture-backdrop" type="button" aria-label="Schnellerfassung schließen" onClick={onClose} />
     <section className="ah-capture-panel ah-liquid-panel ah-liquid-surface" {...panelGlass} role="dialog" aria-modal="true" aria-labelledby="ah-capture-title">
       <div className="ah-capture-grabber" aria-hidden="true" />
@@ -126,6 +129,8 @@ export default function QuickCapture({ initialMode, initialText = '', onClose, o
         <div><span className="ah-card-kicker">SCHNELLERFASSUNG</span><h2 id="ah-capture-title">Gedanken direkt festhalten.</h2></div>
         <button type="button" className="ah-icon-btn" onClick={onClose} aria-label="Schließen"><Icon name="logout" size={19} /></button>
       </div>
+      <form onSubmit={(event) => void save(event)} className="ah-capture-form">
+        <div className="ah-capture-scroll" tabIndex={0} aria-label="Schnellerfassung: durch Felder scrollen">
       <div className="ah-capture-modes" role="group" aria-label="Art der Erfassung">
         <button className={mode === 'task' ? 'is-selected' : ''} type="button" onClick={() => changeMode('task')}><Icon name="tasks" size={17}/> Aufgabe</button>
         <button className={mode === 'reminder' ? 'is-selected' : ''} type="button" onClick={() => changeMode('reminder')}><Icon name="reminders" size={17}/> Erinnerung</button>
@@ -141,7 +146,6 @@ export default function QuickCapture({ initialMode, initialText = '', onClose, o
         setError('')
         inputRef.current?.blur()
       }}/>
-      <form onSubmit={(event) => void save(event)} className="ah-capture-form">
         <label htmlFor="ah-capture-title-input">{mode === 'reminder' ? 'Woran soll ich dich erinnern?' : mode === 'task' ? 'Was möchtest du erledigen?' : 'Was möchtest du festhalten?'}</label>
         <input ref={inputRef} id="ah-capture-title-input" required maxLength={mode === 'task' ? 300 : 200} value={title} onChange={(event) => { setTitle(event.target.value); setSuggestionApplied(false) }} placeholder={mode === 'task' ? 'z. B. Rechnung bezahlen' : mode === 'reminder' ? 'z. B. Paket abholen' : 'z. B. Idee für morgen'} />
         {!suggestionApplied && suggestion.recognized && title.trim() !== suggestion.title && <div className="ah-capture-suggestion" role="status">
@@ -166,8 +170,9 @@ export default function QuickCapture({ initialMode, initialText = '', onClose, o
         {mode === 'task' && showDetails && <div className="ah-fields-2"><label>Fällig (optional)<input type="datetime-local" value={taskDue} onChange={event => setTaskDue(event.target.value)}/></label><label>Priorität<select value={priority} onChange={event => setPriority(event.target.value as ProjectTaskPriority)}><option value="normal">Normal</option><option value="high">Wichtig</option><option value="low">Niedrig</option></select></label></div>}
         {(mode === 'note' || mode === 'reminder' || showDetails) && <label className="ah-capture-extra" htmlFor="ah-capture-description">{mode === 'note' ? 'Notiztext (optional)' : 'Weitere Details (optional)'}<textarea id="ah-capture-description" rows={3} maxLength={5000} value={details} onChange={event => setDetails(event.target.value)} placeholder="Ergänzende Informationen ..."/></label>}
         {error && <div className="ah-notice ah-error" role="alert">{error}</div>}
+        </div>
         <div className="ah-capture-actions"><button type="button" className="ah-secondary-action" onClick={onClose} disabled={saving}>Abbrechen</button><button type="submit" className="ah-primary-action" disabled={!title.trim() || saving}>{saving ? 'Speichere …' : 'Jetzt speichern'} <Icon name="send" size={16} /></button></div>
       </form>
     </section>
-  </div>
+  </div>, document.body)
 }
