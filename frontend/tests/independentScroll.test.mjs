@@ -27,6 +27,7 @@ test('tap target is independent of the composited glass material', () => {
   const css = read('src/liquid-system-v0221.css')
   const dock = read('src/ui/liquid/LiquidDock.tsx')
   assert.match(dock, /className="ah-dock-material"/)
+  assert.match(dock, /content\.scrollTop = content\.scrollTop/)
   assert.match(css, /\.ah-liquid-dock\.ah-liquid-surface\s*\{[\s\S]*?backdrop-filter:\s*none/)
   assert.match(css, /\.ah-liquid-dock \.ah-dock-material\s*\{[\s\S]*?pointer-events:\s*none/)
 })
