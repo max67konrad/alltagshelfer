@@ -53,6 +53,12 @@ export default function CommandPalette({ onClose, onCapture, onCaptureText }: Co
   useEffect(() => {
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
     inputRef.current?.focus()
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      dialogRef.current?.animate([
+        { opacity: 0, transform: 'translate3d(0,-16px,0) scale(.965)' },
+        { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' },
+      ], { duration: 330, easing: 'cubic-bezier(.17,.92,.28,1)' })
+    }
     function handleKeys(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.preventDefault()
@@ -104,7 +110,7 @@ export default function CommandPalette({ onClose, onCapture, onCaptureText }: Co
 
   return <div className="ah-command-overlay">
     <button type="button" className="ah-command-backdrop" aria-label="Schnellsuche schließen" tabIndex={-1} onClick={onClose} />
-    <section className="ah-command-dialog" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="ah-command-title">
+    <section className="ah-command-dialog ah-liquid-panel ah-liquid-surface" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="ah-command-title">
       <div className="ah-command-head">
         <div>
           <h2 id="ah-command-title">Schnellzugriff</h2>
