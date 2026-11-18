@@ -1,4 +1,4 @@
-export type AIModelKey = 'groq' | 'openai_luna' | 'openai_sol' | 'claude_sonnet'
+export type AIModelKey = 'groq' | 'groq_qwen' | 'gemini_lite' | 'openrouter_free'
 
 export interface AIModel {
   id: AIModelKey
@@ -6,8 +6,8 @@ export interface AIModel {
   provider: string
   description: string
   available: boolean
-  price_input_usd_per_million: number
-  price_output_usd_per_million: number
+  free_only: boolean
+  free_note: string
 }
 
 export interface AIModelConfig {
