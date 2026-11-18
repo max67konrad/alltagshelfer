@@ -122,9 +122,10 @@ export default function VoiceInput({
       const chunks: Blob[] = []
       active.ondataavailable = event => { if (event.data.size > 0) chunks.push(event.data) }
       active.onerror = () => {
-        generation.current++
+        const isCurrentRequest = alive.current && generation.current === requestId
+        generation.current++ // Ignore any late onstop callback.
         stopHardware()
-        if (alive.current && generation.current === requestId) {
+        if (isCurrentRequest) {
           setError('Die Mikrofonaufnahme wurde unterbrochen. Versuch es erneut.')
           setPhase('idle')
         }
