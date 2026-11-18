@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { getNewsHighlights } from '../liveNewsApi'
 import type { EditorialArticle } from '../liveNewsApi'
 import Icon from '../ui/Icon'
+import { recordPerformance } from '../performanceMetrics'
 
 export default function NewsHighlights() {
   const [articles, setArticles] = useState<EditorialArticle[]>([])
@@ -12,12 +13,15 @@ export default function NewsHighlights() {
 
   useEffect(() => {
     let active = true
+    const started = performance.now()
     void getNewsHighlights().then(data => {
+      recordPerformance('Nachrichten', started, true)
       if (!active) return
       setArticles(data.items)
       setStale(data.stale)
       setLoaded(true)
     }).catch(() => {
+      recordPerformance('Nachrichten', started, false)
       if (active) { setFailed(true); setLoaded(true) }
     })
     return () => { active = false }
