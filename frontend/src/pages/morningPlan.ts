@@ -26,8 +26,11 @@ export function nextFreeWindow(
   minimumMinutes = 30,
 ): { start: Date; end: Date } | null {
   const start = new Date(now)
-  start.setHours(Math.max(start.getHours(), 8), Math.ceil(start.getMinutes() / 15) * 15, 0, 0)
-  if (start.getTime() < now.getTime()) start.setTime(Math.ceil(now.getTime() / 900000) * 900000)
+  if (start.getHours() < 8) {
+    start.setHours(8, 0, 0, 0)
+  } else {
+    start.setMinutes(Math.ceil(start.getMinutes() / 15) * 15, 0, 0)
+  }
   const limit = new Date(now)
   limit.setHours(21, 0, 0, 0)
   if (start >= limit) return null
