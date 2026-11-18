@@ -1,0 +1,514 @@
+/* Alltagshelfer v0.22 — refined, responsive glass surfaces.
+   Effects are restricted to navigation and dialogs (not every card).
+   Loaded AFTER the existing active styles; legacy modules stay dormant. */
+
+:root[data-ah-theme="dark"] {
+  color-scheme: dark;
+  --ah-bg: #0b1120;
+  --ah-panel: #19253a;
+  --ah-panel-soft: #111c2e;
+  --ah-line: rgba(182, 205, 249, .16);
+  --ah-text: #f1f5ff;
+  --ah-muted: #b4c0d5;
+  --ah-accent: #a0b9ff;
+  --ah-violet: #c6b5ff;
+  --ah-cyan: #9bdfef;
+  --ah-green: #91e1ba;
+  --ah-orange: #ffd09a;
+  --ah22-ambient: radial-gradient(ellipse 60% 45% at 93% 9%, rgba(85, 105, 192, .19), transparent 80%),
+    radial-gradient(ellipse 34% 35% at 13% 80%, rgba(54, 104, 165, .12), transparent 88%), #0b1120;
+  --ah22-surface: linear-gradient(155deg, rgba(43, 60, 91, .75) 0%, rgba(22, 34, 54, .88) 60%, rgba(15, 24, 41, .91) 100%);
+  --ah22-surface-strong: rgba(23, 34, 54, .9);
+  --ah22-frost: rgba(21, 33, 54, .83);
+  --ah22-stroke: rgba(195, 213, 249, .21);
+  --ah22-inner-highlight: rgba(255, 255, 255, .085);
+  --ah22-shadow: 0 13px 38px rgba(0, 5, 15, .17);
+  --ah22-field: rgba(14, 23, 39, .85);
+  --ah22-soft-ink: #c3d0e6;
+  --ah22-focus: #b1c6ff;
+  --ah22-primary: linear-gradient(125deg, #677fca, #776ab4);
+  --ah22-on-primary: #fff;
+  --ah22-nav-bg: rgba(25, 43, 75, .75);
+}
+:root[data-ah-theme="light"] {
+  color-scheme: light;
+  --ah-bg: #f0f4fc;
+  --ah-panel: #fff;
+  --ah-panel-soft: #f4f7fe;
+  --ah-line: rgba(63, 91, 145, .16);
+  --ah-text: #16233c;
+  --ah-muted: #536780;
+  --ah-accent: #335bb7;
+  --ah-violet: #604ba7;
+  --ah-cyan: #167b98;
+  --ah-green: #217c60;
+  --ah-orange: #97611c;
+  --ah22-ambient: radial-gradient(ellipse 58% 42% at 93% 2%, rgba(142, 168, 233, .25), transparent 80%),
+    radial-gradient(ellipse 52% 40% at 2% 94%, rgba(155, 200, 236, .2), transparent 85%), #f0f4fc;
+  --ah22-surface: linear-gradient(148deg, rgba(255, 255, 255, .93), rgba(247, 249, 255, .78));
+  --ah22-surface-strong: rgba(255, 255, 255, .97);
+  --ah22-frost: rgba(246, 249, 255, .83);
+  --ah22-stroke: rgba(77, 105, 154, .22);
+  --ah22-inner-highlight: rgba(255, 255, 255, .95);
+  --ah22-shadow: 0 16px 38px rgba(59, 85, 133, .095);
+  --ah22-field: rgba(246, 248, 254, .97);
+  --ah22-soft-ink: #3c5476;
+  --ah22-focus: #2f58b8;
+  --ah22-primary: linear-gradient(125deg, #3f5eb0, #6653a4);
+  --ah22-on-primary: #fff;
+  --ah22-nav-bg: rgba(221, 232, 254, .74);
+}
+
+/* Whole-app foundations; no background image or tracking resources. */
+html[data-ah-theme], html[data-ah-theme] body {
+  background: var(--ah-bg);
+  color: var(--ah-text);
+}
+html[data-ah-theme] .ah-shell {
+  background: var(--ah22-ambient);
+  color: var(--ah-text);
+}
+html[data-ah-theme] .ah-sidebar {
+  background: var(--ah22-frost);
+  border-color: var(--ah22-stroke);
+}
+html[data-ah-theme] .ah-header {
+  background: var(--ah22-frost);
+  border-bottom: 1px solid var(--ah22-stroke);
+  box-shadow: 0 5px 25px rgba(9, 18, 39, .07), inset 0 1px 0 var(--ah22-inner-highlight);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+  backdrop-filter: blur(12px) saturate(135%);
+}
+html[data-ah-theme] .ah-bottom-tabs {
+  background: var(--ah22-frost);
+  border-color: var(--ah22-stroke);
+  box-shadow: 0 -8px 24px rgba(18, 30, 53, .06);
+  -webkit-backdrop-filter: blur(15px) saturate(130%);
+  backdrop-filter: blur(15px) saturate(130%);
+}
+html[data-ah-theme] .ah-card,
+html[data-ah-theme] .ah-stat,
+html[data-ah-theme] .ah-focus-card,
+html[data-ah-theme] .ah15-monitor-hero,
+html[data-ah-theme] .ah-chat-panel {
+  color: var(--ah-text);
+  background: var(--ah22-surface);
+  border: 1px solid var(--ah22-stroke);
+  box-shadow: inset 0 1px 0 var(--ah22-inner-highlight), var(--ah22-shadow);
+}
+html[data-ah-theme] .ah-card,
+html[data-ah-theme] .ah-stat {
+  border-radius: 20px;
+}
+html[data-ah-theme] .ah-focus-card,
+html[data-ah-theme] .ah-chat-panel,
+html[data-ah-theme] .ah15-monitor-hero {
+  border-radius: 22px;
+}
+html[data-ah-theme] .ah-stat:hover,
+html[data-ah-theme] .ah-note-card:hover {
+  border-color: var(--ah22-focus);
+}
+html[data-ah-theme] .ah-navitem {
+  color: var(--ah22-soft-ink);
+  border: 1px solid transparent;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+html[data-ah-theme] .ah-navitem:hover {
+  color: var(--ah-text);
+  background: var(--ah22-nav-bg);
+}
+html[data-ah-theme] .ah-navitem.is-active {
+  color: var(--ah-text);
+  background: var(--ah22-nav-bg);
+  border-color: var(--ah22-stroke);
+  box-shadow: inset 0 1px 0 var(--ah22-inner-highlight);
+}
+html[data-ah-theme] .ah-navitem.is-active svg,
+html[data-ah-theme] .ah-tab.is-active {
+  color: var(--ah-accent);
+}
+html[data-ah-theme] .ah-tab.is-active {
+  background: var(--ah22-nav-bg);
+}
+html[data-ah-theme] .ah-kicker,
+html[data-ah-theme] .ah-card-kicker,
+html[data-ah-theme] .ah-hero h1 em,
+html[data-ah-theme] .ah-page-heading h1 em {
+  color: var(--ah-accent);
+}
+html[data-ah-theme] .ah-kicker-line { background: var(--ah-accent); }
+html[data-ah-theme] .ah-primary-action,
+html[data-ah-theme] .ah-send-btn,
+html[data-ah-theme] .ah-history-new,
+html[data-ah-theme] .auth-submit {
+  background: var(--ah22-primary);
+  color: var(--ah22-on-primary);
+  border: 1px solid rgba(255, 255, 255, .17);
+  box-shadow: 0 5px 14px rgba(52, 71, 125, .16), inset 0 1px 0 rgba(255,255,255,.21);
+}
+html[data-ah-theme] .ah-primary-action:hover,
+html[data-ah-theme] .ah-send-btn:hover,
+html[data-ah-theme] .ah-history-new:hover,
+html[data-ah-theme] .auth-submit:hover:not(:disabled) {
+  filter: brightness(1.07);
+}
+html[data-ah-theme] .ah-secondary-action,
+html[data-ah-theme] .ah-icon-btn,
+html[data-ah-theme] .ah-header-add,
+html[data-ah-theme] .ah-command-trigger {
+  color: var(--ah22-soft-ink);
+  background: var(--ah22-nav-bg);
+  border: 1px solid var(--ah22-stroke);
+  box-shadow: inset 0 1px 0 var(--ah22-inner-highlight);
+}
+html[data-ah-theme] .ah-secondary-action:hover,
+html[data-ah-theme] .ah-icon-btn:hover,
+html[data-ah-theme] .ah-header-add:hover,
+html[data-ah-theme] .ah-command-trigger:hover {
+  color: var(--ah-text);
+  background: var(--ah22-frost);
+  border-color: var(--ah22-focus);
+}
+html[data-ah-theme] .ah-stat-icon { border-radius: 13px; }
+html[data-ah-theme] .ah-card-footer { color: var(--ah-accent); border-color: var(--ah-line); }
+html[data-ah-theme] .ah-card-footer:hover { color: var(--ah-text); }
+html[data-ah-theme] .ah-brand-text small,
+html[data-ah-theme] .ah-sidebar-identity small,
+html[data-ah-theme] .ah-privacy,
+html[data-ah-theme] .ah-breadcrumb { color: var(--ah-muted); }
+html[data-ah-theme] .ah-breadcrumb b,
+html[data-ah-theme] .ah-header-logo { color: var(--ah-text); }
+html[data-ah-theme] button:focus-visible,
+html[data-ah-theme] a:focus-visible,
+html[data-ah-theme] input:focus-visible,
+html[data-ah-theme] select:focus-visible,
+html[data-ah-theme] textarea:focus-visible,
+html[data-ah-theme] summary:focus-visible {
+  outline: 3px solid var(--ah22-focus);
+  outline-offset: 3px;
+}
+
+/* Modal and command palette: the only wide frosted overlays beyond the nav. */
+html[data-ah-theme] .ah-command-dialog,
+html[data-ah-theme] .ah-capture-panel,
+html[data-ah-theme] .ah-chat-history {
+  color: var(--ah-text);
+  background: var(--ah22-frost);
+  border: 1px solid var(--ah22-stroke);
+  box-shadow: 0 28px 72px rgba(0, 8, 30, .25), inset 0 1px 0 var(--ah22-inner-highlight);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  backdrop-filter: blur(18px) saturate(130%);
+}
+html[data-ah-theme] .ah-command-search,
+html[data-ah-theme] .ah-command-close,
+html[data-ah-theme] .ah-capture-modes,
+html[data-ah-theme] .ah-capture-form input,
+html[data-ah-theme] .ah-capture-form textarea,
+html[data-ah-theme] .ah-capture-form select,
+html[data-ah-theme] .ah-capture-presets button,
+html[data-ah-theme] .ah-chat-form,
+html[data-ah-theme] .ah-chat-form textarea,
+html[data-ah-theme] .ah20-compact,
+html[data-ah-theme] .ah20-model-card,
+html[data-ah-theme] .ah20-result,
+html[data-ah-theme] .ah20-compare-form textarea,
+html[data-ah-theme] .ah20-compare-form select,
+html[data-ah-theme] .ah20-compact select {
+  background: var(--ah22-field);
+  color: var(--ah-text);
+  border-color: var(--ah22-stroke);
+}
+html[data-ah-theme] .ah-command-search input {
+  color: var(--ah-text);
+}
+html[data-ah-theme] .ah-command-result {
+  color: var(--ah-text);
+}
+html[data-ah-theme] .ah-command-result:hover,
+html[data-ah-theme] .ah-command-result.is-active {
+  background: var(--ah22-nav-bg);
+  border-color: var(--ah22-stroke);
+}
+html[data-ah-theme] .ah-command-head p,
+html[data-ah-theme] .ah-command-label small,
+html[data-ah-theme] .ah-command-foot,
+html[data-ah-theme] .ah-command-arrow,
+html[data-ah-theme] .ah-capture-tip,
+html[data-ah-theme] .ah-capture-form label,
+html[data-ah-theme] .ah20-model-card > p,
+html[data-ah-theme] .ah20-model-card > small,
+html[data-ah-theme] .ah20-model-header > span:first-child,
+html[data-ah-theme] .ah20-result > p {
+  color: var(--ah-muted);
+}
+html[data-ah-theme] .ah-command-icon,
+html[data-ah-theme] .ah-capture-modes button.is-selected {
+  color: var(--ah-text);
+  background: var(--ah22-nav-bg);
+  border-color: var(--ah22-stroke);
+}
+html[data-ah-theme] .ah-capture-modes button:not(.is-selected) {
+  color: var(--ah-muted);
+}
+html[data-ah-theme] .ah-capture-suggestion {
+  color: var(--ah-text);
+  background: var(--ah22-nav-bg);
+  border-color: var(--ah22-stroke);
+}
+html[data-ah-theme] .ah-capture-suggestion button {
+  color: var(--ah-text);
+  background: var(--ah22-frost);
+  border-color: var(--ah22-stroke);
+}
+html[data-ah-theme] .ah-message:not(.is-me) .ah-message-bubble {
+  background: var(--ah22-field);
+  color: var(--ah-text);
+  border-color: var(--ah22-stroke);
+}
+html[data-ah-theme] .ah-message.is-me .ah-message-bubble {
+  background: var(--ah22-primary);
+  color: #fff;
+}
+html[data-ah-theme] .ah-message-person { color: var(--ah-muted); }
+
+/* Cross-page form controls, news reader and integrations. */
+html[data-ah-theme] input,
+html[data-ah-theme] textarea,
+html[data-ah-theme] select { accent-color: var(--ah-accent); }
+html[data-ah-theme] .ah-focus-row b,
+html[data-ah-theme] .ah-calendar-source,
+html[data-ah-theme] .ah20-model-card > b,
+html[data-ah-theme] .ah20-result h4,
+html[data-ah-theme] .ah20-usage-row b,
+html[data-ah-theme] .ah19-story-title,
+html[data-ah-theme] .ah19-setting,
+html[data-ah-theme] .ah19-personalize summary,
+html[data-ah-theme] .ah19-chips button,
+html[data-ah-theme] .ah17-default {
+  color: var(--ah-text);
+}
+html[data-ah-theme] .ah-focus-row small,
+html[data-ah-theme] .ah-calendar-connection small,
+html[data-ah-theme] .ah-calendar-source small,
+html[data-ah-theme] .ah20-usage-row,
+html[data-ah-theme] .ah19-info-bar,
+html[data-ah-theme] .ah19-summary,
+html[data-ah-theme] .ah19-story-meta,
+html[data-ah-theme] .ah19-result-heading > small {
+  color: var(--ah-muted);
+}
+html[data-ah-theme] .ah19-chips button,
+html[data-ah-theme] .ah19-search,
+html[data-ah-theme] .ah19-select-label select,
+html[data-ah-theme] .ah19-personalize,
+html[data-ah-theme] .ah19-story,
+html[data-ah-theme] .ah20-usage-row,
+html[data-ah-theme] .ah17-editor-target,
+html[data-ah-theme] .ah17-default,
+html[data-ah-theme] .ah20-result-meta span {
+  background: var(--ah22-field);
+  color: var(--ah22-soft-ink);
+  border-color: var(--ah22-stroke);
+}
+html[data-ah-theme] .ah19-chips button.is-active {
+  background: var(--ah22-nav-bg);
+  color: var(--ah-text);
+  border-color: var(--ah22-focus);
+}
+html[data-ah-theme] .ah19-search input,
+html[data-ah-theme] .ah19-select-label select,
+html[data-ah-theme] .ah19-personalize summary {
+  color: var(--ah-text);
+}
+html[data-ah-theme] .ah19-info-bar { background: var(--ah22-nav-bg); border-color: var(--ah22-stroke); }
+html[data-ah-theme] .ah20-compare-form label { color: var(--ah22-soft-ink); }
+html[data-ah-theme] .ah20-model-card.is-active { border-color: var(--ah22-focus); background: var(--ah22-nav-bg); }
+html[data-ah-theme] .ah20-model-card > b { color: var(--ah-text); }
+
+/* Auth screen has the same color scheme as the rest of the PWA. */
+html[data-ah-theme] .auth-screen { background: var(--ah22-ambient); color: var(--ah-text); }
+html[data-ah-theme] .auth-card {
+  color: var(--ah-text);
+  background: var(--ah22-surface-strong);
+  border-color: var(--ah22-stroke);
+  box-shadow: var(--ah22-shadow);
+}
+html[data-ah-theme] .auth-card p,
+html[data-ah-theme] .auth-card label,
+html[data-ah-theme] .auth-status-line { color: var(--ah-muted); }
+html[data-ah-theme] .auth-input-wrap { background: var(--ah22-field); border-color: var(--ah22-stroke); }
+html[data-ah-theme] .auth-input-wrap input { color: var(--ah-text); background: transparent; }
+
+/* Settings: real radio controls, keyboard focus, and immediate preview. */
+.ah22-settings { grid-column: 1 / -1; }
+.ah22-appearance-fieldset { border: 0; padding: 0; margin: 20px 0 16px; min-width: 0; }
+.ah22-appearance-fieldset legend { font-size: 13px; font-weight: 700; color: var(--ah-text); margin-bottom: 11px; }
+.ah22-theme-choices { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+.ah22-theme-option {
+  display: flex; flex-direction: column; gap: 6px; position: relative;
+  padding: 13px; border-radius: 16px; cursor: pointer;
+  background: var(--ah22-field); border: 1px solid var(--ah22-stroke);
+  min-width: 0; transition: border-color .16s ease, box-shadow .16s ease;
+}
+.ah22-theme-option.is-selected { border-color: var(--ah22-focus); box-shadow: inset 0 0 0 1px var(--ah22-focus); }
+.ah22-theme-option:focus-within { outline: 3px solid var(--ah22-focus); outline-offset: 3px; }
+.ah22-theme-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.ah22-theme-option b { font-size: 13px; color: var(--ah-text); }
+.ah22-theme-option small { font-size: 11px; line-height: 1.4; color: var(--ah-muted); }
+.ah22-theme-preview {
+  position: relative; display: block; overflow: hidden; width: 100%; height: 55px;
+  border: 1px solid rgba(91, 115, 151, .22); border-radius: 10px;
+}
+.ah22-preview-dark { background: linear-gradient(125deg, #0c1425, #253b62); }
+.ah22-preview-light { background: linear-gradient(125deg, #edf2fb, #fafcff); }
+.ah22-preview-system { background: linear-gradient(105deg, #0d172b 0 48%, #e9f0fc 48% 100%); }
+.ah22-preview-bar { display: block; height: 13px; margin: 6px; border-radius: 5px; background: rgba(126, 158, 216, .32); }
+.ah22-preview-card { display: block; height: 21px; margin: 6px; border-radius: 6px; background: rgba(157, 183, 232, .38); border: 1px solid rgba(180, 200, 239, .25); }
+.ah22-glass-toggle { margin-top: 5px; cursor: pointer; }
+.ah22-glass-toggle > span { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.ah22-glass-toggle > span > b { color: var(--ah-text); font-size: 13px; }
+.ah22-glass-toggle input { flex: none; width: 22px; height: 22px; }
+
+/* Switch off blur/translucency without altering app layout or functionality. */
+:root[data-ah-glass="reduced"] {
+  --ah22-frost: var(--ah22-surface-strong);
+  --ah22-surface: var(--ah22-surface-strong);
+  --ah22-nav-bg: var(--ah22-surface-strong);
+}
+:root[data-ah-glass="reduced"] .ah-header,
+:root[data-ah-glass="reduced"] .ah-bottom-tabs,
+:root[data-ah-glass="reduced"] .ah-command-dialog,
+:root[data-ah-glass="reduced"] .ah-capture-panel,
+:root[data-ah-glass="reduced"] .ah-chat-history {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@supports not ((backdrop-filter: blur(5px)) or (-webkit-backdrop-filter: blur(5px))) {
+  :root[data-ah-theme] {
+    --ah22-frost: var(--ah22-surface-strong);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-ah-theme] {
+    --ah22-frost: var(--ah22-surface-strong);
+    --ah22-surface: var(--ah22-surface-strong);
+  }
+  :root[data-ah-theme] .ah-header,
+  :root[data-ah-theme] .ah-bottom-tabs,
+  :root[data-ah-theme] .ah-command-dialog,
+  :root[data-ah-theme] .ah-capture-panel {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-ah-theme] *, html[data-ah-theme] *::before, html[data-ah-theme] *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (max-width: 760px) {
+  html[data-ah-theme] .ah-header { -webkit-backdrop-filter: blur(10px) saturate(125%); backdrop-filter: blur(10px) saturate(125%); }
+  html[data-ah-theme] .ah-main { padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
+  html[data-ah-theme] .ah-bottom-tabs { border-radius: 19px 19px 0 0; }
+  .ah22-theme-choices { gap: 8px; }
+  .ah22-theme-option { padding: 9px; }
+}
+@media (max-width: 420px) {
+  .ah22-theme-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ah22-theme-option small { font-size: 10px; }
+  .ah22-theme-preview { height: 44px; }
+}
+
+
+/* Apply the palette to existing forms across tasks, calendar, morning briefing
+   and chat history; fixes light-mode native controls and textarea contrast. */
+html[data-ah-theme] .ah-creation-form input,
+html[data-ah-theme] .ah-creation-form select,
+html[data-ah-theme] .ah-creation-form textarea,
+html[data-ah-theme] .ah18-fields input,
+html[data-ah-theme] .ah18-fields select,
+html[data-ah-theme] .ah19-search input,
+html[data-ah-theme] .ah19-select-label select {
+  background: var(--ah22-field);
+  color: var(--ah-text);
+  border-color: var(--ah22-stroke);
+  color-scheme: inherit;
+}
+html[data-ah-theme] .ah-capture-form input,
+html[data-ah-theme] .ah-capture-form select,
+html[data-ah-theme] .ah-capture-form textarea { color-scheme: inherit; }
+html[data-ah-theme] .ah-week-strip button {
+  color: var(--ah22-soft-ink);
+  background: var(--ah22-nav-bg);
+}
+html[data-ah-theme] .ah-week-strip button.is-selected {
+  color: var(--ah22-on-primary);
+  background: var(--ah22-primary);
+}
+html[data-ah-theme] .ah-history-item,
+html[data-ah-theme] .ah-history-button {
+  color: var(--ah-text);
+  background: var(--ah22-field);
+  border-color: var(--ah22-stroke);
+}
+html[data-ah-theme] .ah-history-item.is-active { border-color: var(--ah22-focus); background: var(--ah22-nav-bg); }
+html[data-ah-theme] .ah-history-open { color: var(--ah-text); }
+html[data-ah-theme] .ah-history-open small,
+html[data-ah-theme] .ah-chat-disclaimer,
+html[data-ah-theme] .ah-chat-label,
+html[data-ah-theme] .ah-command-search kbd { color: var(--ah-muted); }
+html[data-ah-theme] .ah-chat-disclaimer { background: transparent; }
+html[data-ah-theme] .ah19-search input::placeholder,
+html[data-ah-theme] .ah-chat-form textarea::placeholder,
+html[data-ah-theme] .ah-creation-form input::placeholder,
+html[data-ah-theme] .ah-capture-form input::placeholder { color: var(--ah-muted); opacity: 1; }
+html[data-ah-theme] .ah22-glass-toggle input { accent-color: var(--ah-accent); }
+@media (max-width: 760px) {
+  :root[data-ah-glass="reduced"] .ah-header,
+  :root[data-ah-glass="reduced"] .ah-bottom-tabs,
+  :root[data-ah-glass="reduced"] .ah-command-dialog,
+  :root[data-ah-glass="reduced"] .ah-capture-panel {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (max-width: 760px) and (prefers-reduced-transparency: reduce) {
+  :root[data-ah-theme] .ah-header,
+  :root[data-ah-theme] .ah-bottom-tabs,
+  :root[data-ah-theme] .ah-command-dialog,
+  :root[data-ah-theme] .ah-capture-panel {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+
+/* Readable inactive mobile tabs and consistent accessibility preferences. */
+html[data-ah-theme] .ah-tab { color: var(--ah22-soft-ink); }
+html[data-ah-theme] .ah-tab.is-active { color: var(--ah-accent); }
+:root[data-ah-glass="reduced"] .ah-command-backdrop,
+:root[data-ah-glass="reduced"] .ah-capture-backdrop,
+:root[data-ah-glass="reduced"] .ah-chat-history-overlay {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-ah-theme] .ah-command-backdrop,
+  :root[data-ah-theme] .ah-capture-backdrop,
+  :root[data-ah-theme] .ah-chat-history-overlay {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  :root[data-ah-theme] {
+    --ah22-stroke: currentColor;
+    --ah22-shadow: none;
+  }
+  html[data-ah-theme] .ah-card,
+  html[data-ah-theme] .ah-stat,
+  html[data-ah-theme] .ah-focus-card { border-width: 2px; }
+}
