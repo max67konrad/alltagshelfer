@@ -501,7 +501,9 @@ async def start(
             "/do <Anweisung> – Aufgabe, Erinnerung oder Termin erstellen\n"
             "/calendar – Kalender ansehen\n"
             "/today – Dein heutiger Überblick\n"
-            "/whoami – Telegram-ID anzeigen\n\n"
+            "/whoami – Telegram-ID anzeigen\n"
+            "/link CODE – Mit deinem Alltagshelfer-Konto verbinden\n"
+            "/morgen – Persönliches Morgenbriefing abrufen\n\n"
             "Ideen, Projekte und Business-Funktionen sind vorübergehend deaktiviert."
         )
         return
@@ -1931,6 +1933,95 @@ async def scheduled_reminders(
                 )
 
 
+async def link_command(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE,
+) -> None:
+    if await reject_if_unauthorized(update):
+        return
+    if not context.args or len(context.args) != 1:
+        await update.effective_message.reply_text(
+            "Öffne Alltagshelfer → Einstellungen → Morgenbriefing, "
+            "erstelle dort einen Verbindungscode und sende /link CODE."
+        )
+        return
+    code = context.args[0].strip()
+    if not 10 <= len(code) <= 60:
+        await update.effective_message.reply_text("Ungültiges Code-Format.")
+        return
+    try:
+        response = await backend_request(
+            "POST", "/morning-brief/internal/link",
+            json={"code": code, "telegram_chat_id": update.effective_chat.id},
+        )
+    except BackendError as exc:
+        await update.effective_message.reply_text(f"❌ Verknüpfung fehlgeschlagen: {exc}")
+        return
+    await update.effective_message.reply_text(
+        "✅ Mit Alltagshelfer verbunden. "
+        "Aktiviere jetzt unter Einstellungen → Morgenbriefing die tägliche Zustellung. "
+        "Mit /morgen kannst du jederzeit einen aktuellen Überblick abrufen."
+    )
+
+
+async def morgen_command(
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE,
+) -> None:
+    if await reject_if_unauthorized(update):
+        return
+    try:
+        overview = await backend_request(
+            "POST", "/morning-brief/internal/manual",
+            json={"telegram_chat_id": update.effective_chat.id},
+        )
+    except BackendError as exc:
+        await update.effective_message.reply_text(f"❌ {exc}")
+        return
+    await send_long_to_chat(
+        context.bot, update.effective_chat.id,
+        str(overview.get("content") or "Heute liegen noch keine Daten vor."),
+    )
+
+
+async def scheduled_morning_brief(
+    context: ContextTypes.DEFAULT_TYPE,
+) -> None:
+    try:
+        items = await backend_request("POST", "/morning-brief/internal/due")
+    except BackendError as exc:
+        logger.warning("Morning brief check failed: %s", exc)
+        return
+    for item in items:
+        chat_id = item.get("telegram_chat_id")
+        success = False
+        # Defense in depth: even a linked account must remain on the bot
+        # operator's explicit private chat allowlist.
+        if chat_id not in ALLOWED_USER_IDS:
+            logger.warning("Morning brief recipient not in allowlist")
+        else:
+            try:
+                await send_long_to_chat(
+                    context.bot,
+                    chat_id,
+                    str(item.get("content") or "Keine Daten vorhanden.")[:3500],
+                )
+                success = True
+            except Exception:
+                logger.exception("Morning brief delivery failed")
+        try:
+            await backend_request(
+                "POST", "/morning-brief/internal/result",
+                json={
+                    "user_id": item["user_id"],
+                    "claim_token": item["claim_token"],
+                    "success": success,
+                },
+            )
+        except BackendError as exc:
+            logger.warning("Could not acknowledge morning briefing: %s", exc)
+
+
 async def scheduled_daily_brief(
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
@@ -2180,10 +2271,12 @@ async def post_init(
         BotCommand("show", "Aktive Idee anzeigen"),
         BotCommand("close", "Aktive Idee schließen"),
         BotCommand("whoami", "Telegram-ID anzeigen"),
+        BotCommand("link", "Mit Alltagshelfer-Konto verbinden"),
+        BotCommand("morgen", "Persönliches Morgenbriefing anzeigen"),
     ]
     if not os.getenv("FEATURE_LEGACY_ENABLED", "false").lower() in {"true", "yes", "1"}:
         commands = [item for item in commands if item.command in {
-            "task", "calendar", "today", "tasks", "reminders", "do", "remind", "whoami"
+            "task", "calendar", "today", "tasks", "reminders", "do", "remind", "whoami", "link", "morgen"
         }]
     await application.bot.set_my_commands(commands)
 
@@ -2196,6 +2289,13 @@ async def post_init(
             name="reminder-check",
         )
         logger.info("Reminder delivery check scheduled every 60 seconds")
+        application.job_queue.run_repeating(
+            scheduled_morning_brief,
+            interval=60,
+            first=25,
+            name="morning-brief-check",
+        )
+        logger.info("Morning brief check scheduled every 60 seconds (opt-in only)")
         if legacy_enabled:
             application.job_queue.run_repeating(
                 scheduled_daily_brief,
@@ -2241,6 +2341,8 @@ def main() -> None:
     application.add_handler(
         CommandHandler("whoami", whoami)
     )
+    application.add_handler(CommandHandler("link", link_command))
+    application.add_handler(CommandHandler("morgen", morgen_command))
     application.add_handler(
         CommandHandler("idea", idea_command)
     )

@@ -1,0 +1,78 @@
+/* v0.18: opt-in Telegram briefing controls; mobile-first without new layout widths. */
+.ah18-brief-settings .ah-section-heading { align-items: flex-start; }
+.ah18-brief-settings .ah-section-heading h2 { font-size: 18px; }
+.ah18-connected { color: #9dcdbb; }
+.ah18-muted { color: #b5bfce; }
+.ah18-pair {
+  border: 1px solid var(--ah-line);
+  background: rgba(145, 165, 200, .055);
+  border-radius: 13px;
+  padding: 13px;
+  margin: 12px 0;
+}
+.ah18-pair p { color: var(--ah-muted); font-size: 12px; line-height: 1.55; }
+.ah18-code {
+  margin-top: 14px;
+  border-top: 1px solid var(--ah-line);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 12px 0 0;
+}
+.ah18-code > span { font-size: 11px; color: var(--ah-muted); }
+.ah18-code > code {
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: .02em;
+  color: #dce7ff;
+  word-break: break-all;
+  user-select: all;
+}
+.ah18-code small { font-size: 12px; color: #b3c3dd; line-height: 1.6; overflow-wrap: anywhere; }
+.ah18-code small strong { color: #e5ecf7; user-select: all; }
+.ah18-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.ah18-fields label {
+  color: var(--ah-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+}
+.ah18-fields input, .ah18-fields select {
+  width: 100%;
+  background: #121e30;
+  color: #edf1f8;
+  border: 1px solid rgba(167, 183, 207, .27);
+  border-radius: 10px;
+  padding: 11px 12px;
+  font: inherit;
+  color-scheme: dark;
+  min-height: 44px;
+}
+.ah18-brief-settings .ah-form-actions { flex-wrap: wrap; gap: 10px; }
+.ah18-brief-settings .ah-form-actions button { min-height: 40px; }
+.ah18-preview {
+  background: #101a28;
+  border: 1px solid rgba(167, 183, 207, .19);
+  border-radius: 12px;
+  margin: 16px 0;
+  padding: 16px;
+}
+.ah18-preview strong { display: block; font-size: 13px; margin-bottom: 12px; color: #e5ecf7; }
+.ah18-preview pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: 12px/1.7 system-ui, sans-serif;
+  color: #c8d4e7;
+  margin: 0;
+}
+@media (max-width: 600px) {
+  .ah18-fields { grid-template-columns: 1fr; }
+  .ah18-brief-settings .ah-form-actions button { flex: 1 1 160px; }
+}

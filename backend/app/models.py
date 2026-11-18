@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     DateTime,
     ForeignKey,
@@ -52,6 +53,45 @@ class User(Base):
         DateTime(timezone=True),
         server_default=func.now(),
         nullable=False
+    )
+
+
+class MorningBriefSetting(Base):
+    """Opt-in, user-verified Telegram morning digest. Secrets never sent to clients."""
+
+    __tablename__ = "morning_brief_settings"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    enabled: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
+    brief_time: Mapped[str] = mapped_column(
+        String(5), default="07:30", nullable=False
+    )
+    timezone: Mapped[str] = mapped_column(
+        String(64), default="Europe/Berlin", nullable=False
+    )
+    telegram_chat_id: Mapped[int | None] = mapped_column(
+        BigInteger, unique=True, nullable=True
+    )
+    pairing_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    pairing_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_claimed_date: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    last_claim_token: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    last_sent_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    last_error: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(),
+        onupdate=func.now(), nullable=False,
     )
 
 
