@@ -232,9 +232,11 @@ def _combine(groups: list[list[dict]]) -> list[dict[str, Any]]:
         for item in group:
             previous = by_url.get(item["url"])
             if previous is None:
-                by_url[item["url"]] = item
+                by_url[item["url"]] = {**item, "source_ids": [item["source_id"]]}
             else:
                 previous["topics"] = list(dict.fromkeys(previous["topics"] + item["topics"]))
+                if item["source_id"] not in previous["source_ids"]:
+                    previous["source_ids"].append(item["source_id"])
     return sorted(by_url.values(), key=lambda item: item["published_at"], reverse=True)[:240]
 
 
@@ -248,15 +250,17 @@ def catalog(*, force: bool = False) -> dict[str, Any]:
         if force:
             _last_force = moment
         now = datetime.now(timezone.utc)
-        groups: list[list[dict]] = []
+        groups_by_source: dict[str, list[dict]] = {}
         statuses: dict[str, str] = {}
         with ThreadPoolExecutor(max_workers=len(SOURCES)) as pool:
             jobs = {pool.submit(_fetch_source, source, now): source.id for source in SOURCES}
             for future in as_completed(jobs):
                 source_id, articles, state = future.result()
                 statuses[source_id] = state
-                groups.append(articles)
-        fresh = _combine(groups)
+                groups_by_source[source_id] = articles
+        # Stable source priority avoids deduplication changing categorization
+        # depending on whichever network request finishes first.
+        fresh = _combine([groups_by_source.get(source.id, []) for source in SOURCES])
         working_sources = sum(s == "ok" for s in statuses.values())
         # An outage cannot silently replace verified stories with invented or
         # empty stories. Keep last cached headlines, explicitly marked stale.
