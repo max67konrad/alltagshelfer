@@ -163,6 +163,14 @@ class FreeProviderTests(unittest.TestCase):
             kwargs = client.return_value.chat.completions.create.call_args.kwargs
             self.assertEqual(kwargs["model"], "qwen/qwen3.8-27b")
 
+    def test_legacy_ai_model_env_rejects_unreviewed_paid_model(self):
+        from app.services.ai import get_model, AIServiceError
+        with patch.dict(os.environ, {"AI_MODEL": "some/paid-model"}):
+            with self.assertRaisesRegex(AIServiceError, "Free-Only"):
+                get_model()
+        with patch.dict(os.environ, {"AI_MODEL": "openai/gpt-oss-120b"}):
+            self.assertEqual(get_model(), "openai/gpt-oss-120b")
+
     def test_no_rate_price_estimate_for_free_accounts(self):
         for key in MODELS:
             self.assertTrue(MODELS[key].free_note)
