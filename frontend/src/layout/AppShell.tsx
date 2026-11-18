@@ -11,6 +11,7 @@ import type { IconName } from '../ui/Icon'
 import LiquidDock from '../ui/liquid/LiquidDock'
 import LiquidPageMotion from '../ui/liquid/LiquidPageMotion'
 import { useLiquidPointer } from '../ui/liquid/useLiquidPointer'
+import { initialHeaderScrollState, nextHeaderScrollState } from '../ui/liquid/headerScroll'
 
 const tabs: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/', label: 'Heute', icon: 'dashboard', end: true },
@@ -34,6 +35,7 @@ export default function AppShell() {
   const [message, setMessage] = useState('')
   const [online, setOnline] = useState(navigator.onLine)
   const [commandOpen, setCommandOpen] = useState(false)
+  const [headerHidden, setHeaderHidden] = useState(false)
   const [captureText, setCaptureText] = useState('')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try { return localStorage.getItem('alltagshelfer.sidebar-collapsed.v1') === 'true' }
@@ -100,6 +102,45 @@ export default function AppShell() {
     }
   }, [])
   useEffect(() => {
+    // v0.22.4 scrolls a dedicated content pane, NOT window/body. Scroll events
+    // are captured at the workspace so nested assistant chat scrolling also
+    // works without attaching listeners repeatedly during lazy route loading.
+    setHeaderHidden(false)
+    const workspace = document.querySelector<HTMLElement>('.ah-liquid-shell > .ah-workspace')
+    const mobile = window.matchMedia('(max-width: 760px)')
+    if (!workspace) return
+
+    let activeScroller: HTMLElement | null = null
+    let state = initialHeaderScrollState()
+    const onScroll = (event: Event) => {
+      if (!mobile.matches || captureMode || commandOpen) return
+      const target = event.target
+      if (!(target instanceof HTMLElement) || !target.matches('.ah-liquid-main, .ah-chat-log')) return
+
+      if (activeScroller !== target) {
+        activeScroller = target
+        state = initialHeaderScrollState(target.scrollTop)
+        return
+      }
+
+      const next = nextHeaderScrollState(state, target.scrollTop)
+      if (next.hidden !== state.hidden) setHeaderHidden(next.hidden)
+      state = next
+    }
+    const onBreakpoint = () => {
+      if (!mobile.matches) setHeaderHidden(false)
+      activeScroller = null
+      state = initialHeaderScrollState()
+    }
+    workspace.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    mobile.addEventListener('change', onBreakpoint)
+    return () => {
+      workspace.removeEventListener('scroll', onScroll, true)
+      mobile.removeEventListener('change', onBreakpoint)
+    }
+  }, [location.pathname, captureMode, commandOpen])
+
+  useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
@@ -151,7 +192,7 @@ export default function AppShell() {
       </div>
     </aside>
     <div className="ah-workspace">
-      <header className="ah-header ah-liquid-topbar ah-liquid-surface" {...headerGlass}>
+      <header className={`ah-header ah-liquid-topbar ah-liquid-surface${headerHidden ? ' ah-header-hidden' : ''}`} inert={headerHidden} aria-hidden={headerHidden} {...headerGlass}>
         <div className="ah-header-left">
           <button type="button" className="ah-icon-btn ah-sidebar-toggle"
             title={sidebarCollapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
