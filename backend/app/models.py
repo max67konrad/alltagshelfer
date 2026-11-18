@@ -108,7 +108,8 @@ class EditorialNewsPreference(Base):
     )
     sources: Mapped[list[str]] = mapped_column(
         JSON, default=lambda: [
-            "tagesschau", "deutschlandfunk", "heise_it", "heise_security",
+            "tagesschau_inland", "tagesschau_welt", "tagesschau_wirtschaft",
+            "deutschlandfunk", "heise_it", "heise_security",
         ], nullable=False
     )
 
