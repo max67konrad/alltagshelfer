@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import MorningBriefSettings from '../components/MorningBriefSettings'
 import AIModelControl from '../components/AIModelControl'
 import AppearanceSettings from '../components/AppearanceSettings'
+import PerformancePanel from '../components/PerformancePanel'
 import { useNavigate } from 'react-router'
 import { getCalendarIntegrations, syncCalendarIntegration } from '../calendarApi'
 import type { CalendarIntegration } from '../types'
@@ -47,6 +48,7 @@ export default function DailySettingsPage(){
       <p className="ah-hint">Die vier Kennzahlen bleiben oben sichtbar. Versteckte Kacheln laden keine zusätzlichen Inhalte, sondern nutzen die vorhandenen Daten.</p>
     </section>
     <AppearanceSettings />
+    <PerformancePanel />
     <MorningBriefSettings />
     <AIModelControl />
     <section className="ah-card"><div className="ah-section-heading"><div><span className="ah-card-kicker">ACCOUNT & SYSTEM</span><h2>Alltagshelfer v{APP_VERSION}</h2></div><Icon name="shield" size={22}/></div><div className="ah-setting-line"><span>Angemeldet als</span><b>{user?.username}</b></div><div className="ah-setting-line"><span>Ausgeblendete Bereiche</span><b>Ideen · Projekte · Business</b></div><p className="ah-hint">Alte Daten und Quellcodedateien bleiben erhalten. FEATURE_LEGACY_ENABLED reaktiviert die alten API-Routen; die alte Navigation bleibt separat archiviert.</p><button type="button" className="ah-secondary-action" onClick={()=>void logout()}><Icon name="logout" size={17}/> Abmelden</button></section></div>
