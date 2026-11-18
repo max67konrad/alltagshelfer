@@ -12,10 +12,16 @@ export default function LiquidPageMotion() {
     const el = contentRef.current
     if (!el || typeof el.animate !== 'function'
       || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const animation = el.animate([
-      { opacity: .58, transform: 'translate3d(0,10px,0)' },
-      { opacity: 1, transform: 'translate3d(0,0,0)' },
-    ], { duration: 330, easing: 'cubic-bezier(.2,.9,.25,1)' })
+    // The assistant's composer has a fixed mobile viewport. Animating a
+    // transform on its ancestor creates a new containing block for position:fixed
+    // in Safari and can move the composer underneath the floating dock.
+    const frames = location.pathname === '/assistant'
+      ? [{ opacity: .72 }, { opacity: 1 }]
+      : [
+          { opacity: .58, transform: 'translate3d(0,10px,0)' },
+          { opacity: 1, transform: 'translate3d(0,0,0)' },
+        ]
+    const animation = el.animate(frames, { duration: 330, easing: 'cubic-bezier(.2,.9,.25,1)' })
     return () => animation.cancel()
   }, [location.pathname])
 

@@ -96,7 +96,7 @@ html[data-ah-theme] body {
 }
 .ah-liquid-backdrop {
   position: fixed;
-  z-index: -1;
+  z-index: 0;
   inset: 0;
   display: block;
   width: 100%;
@@ -104,6 +104,13 @@ html[data-ah-theme] body {
   pointer-events: none;
   user-select: none;
   transform: translateZ(0);
+}
+/* Keep the WebGL canvas above the root backdrop but BELOW every app screen.
+   A negative z-index placed the shader behind the root's own background. */
+.ah-liquid-app > .ah-shell,
+.ah-liquid-app > .auth-screen {
+  position: relative;
+  z-index: 1;
 }
 .ah-liquid-svg-filters {
   position: absolute;
@@ -806,4 +813,57 @@ html[data-ah-theme] .ah-liquid-surface:focus-within { border-color:var(--ah-acce
 @media(max-width:350px) {
   .ah-liquid-more-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .ah-liquid-dock .ah-liquid-tab { font-size:9px; }
+}
+
+
+/* v0.22.2 screenshot QA — PWA safe areas and no overlaps on iPhone. */
+@media (max-width: 760px) {
+  /* v0.14's fixed chat viewport still assumed a flush 62px header.
+     The new topbar ends at safe-area + 68px: reserve breathing space below it. */
+  html[data-ah-theme] .ah-assistant-v0141 {
+    position: fixed;
+    top: calc(86px + env(safe-area-inset-top, 0px));
+    bottom: calc(101px + env(safe-area-inset-bottom, 0px));
+    height: auto;
+    min-height: 0;
+    padding: 0 12px 0;
+    background: transparent;
+  }
+  html[data-ah-theme] .ah-assistant-v0141 .ah-chat-panel {
+    min-height: 0;
+    border-radius: 22px;
+    background: var(--liquid-panel);
+  }
+  html[data-ah-theme] .ah-assistant-v0141 .ah-chat-form {
+    padding: 10px;
+  }
+  html[data-ah-theme] .ah-assistant-v0141 .ah-chat-disclaimer {
+    margin-bottom: 0;
+    padding-bottom: 9px;
+  }
+  /* When typing, make the composer occupy the newly available visual viewport.
+     The fixed dock should not fight the on-screen keyboard for touch space. */
+  html[data-ah-theme] .ah-assistant-v0141:has(.ah-chat-form textarea:focus) {
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+  html[data-ah-theme] .ah-liquid-app:has(.ah-chat-form textarea:focus) .ah-liquid-dock.ah-liquid-surface {
+    opacity: 0;
+    pointer-events: none;
+    transform: translate3d(0, 120%, 0);
+    transition: opacity .16s ease, transform .22s ease;
+  }
+  /* Avoid clip at the end of any scrolling page: the last item can travel
+     completely above the floating dock and the Home indicator. */
+  html[data-ah-theme] .ah-main.ah-liquid-main:not(:has(.ah-assistant-v0141)) {
+    padding-bottom: calc(135px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-bottom: calc(135px + env(safe-area-inset-bottom, 0px));
+  }
+  html[data-ah-theme] .ah-liquid-dock {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+  html[data-ah-theme] .ah-liquid-app:has(.ah-chat-form textarea:focus) .ah-liquid-dock {
+    transition: none;
+  }
 }
