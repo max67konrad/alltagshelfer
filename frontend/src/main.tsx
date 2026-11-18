@@ -13,11 +13,15 @@ import {
 import './index.css'
 
 import App from './App'
+import { initializeAppearance } from './appearance'
 
 import {
   AuthProvider,
 } from './auth/AuthContext'
 
+
+// Apply the persisted theme before the first React paint.
+initializeAppearance()
 
 createRoot(
   document.getElementById('root')!

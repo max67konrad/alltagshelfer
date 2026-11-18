@@ -28,6 +28,8 @@ jobs:
         run: npm run build
       - name: Verify iOS and PWA icons
         run: node frontend/scripts/verify-pwa-icons.mjs
+      - name: Test appearance preferences
+        run: node --experimental-strip-types --test frontend/tests/appearance.test.mjs
       - name: Test natural quick-capture parsing
         env:
           TZ: Europe/Berlin
