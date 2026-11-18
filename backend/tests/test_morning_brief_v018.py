@@ -108,6 +108,16 @@ class MorningBriefTests(unittest.TestCase):
             )
         self.assertEqual(ctx.exception.status_code, 409)
 
+    def test_multiple_active_users_prevents_forwarding_shared_task_data(self):
+        self._create_preference(enabled=False)
+        another = User(username="colleague", password_hash="x", is_active=True)
+        self.db.add(another)
+        self.db.commit()
+        with self.assertRaises(HTTPException) as ctx:
+            change_settings(SettingsUpdate(enabled=True), self.user, self.db)
+        self.assertEqual(ctx.exception.status_code, 409)
+        self.assertEqual(claim_due(self.internal, self.db), [])
+
     def test_non_service_cannot_claim_messages(self):
         with self.assertRaises(HTTPException) as ctx:
             claim_due(AuthContext(kind="user", user=self.user), self.db)
