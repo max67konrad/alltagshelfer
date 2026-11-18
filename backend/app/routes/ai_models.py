@@ -1,7 +1,7 @@
-"""Private user model selection and opt-in side-by-side text evaluation.
+"""Private free-tier model selection and opt-in side-by-side text evaluation.
 
-No automatic secret sharing, provider fallback, arbitrary model ID or user URL.
-A comparison is two explicit billable API calls and has a daily hard cap.
+No paid models, arbitrary model IDs or provider fallback. A comparison
+explicitly makes two free-tier requests and has a daily rate cap.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from app.services.ai_providers import (
 router = APIRouter(prefix="/ai-models", tags=["ai-models"])
 Db = Annotated[Session, Depends(get_db)]
 CurrentUser = Annotated[User, Depends(require_user)]
-ModelKey = Literal["groq", "openai_luna", "openai_sol", "claude_sonnet"]
+ModelKey = Literal["groq", "groq_qwen", "gemini_lite", "openrouter_free"]
 
 
 class ModelUpdate(BaseModel):
@@ -69,8 +69,8 @@ def _require_available(key: str) -> None:
         raise HTTPException(422, "Unbekanntes KI-Modell.")
     if not is_available(key):
         raise HTTPException(
-            409, "Für dieses Modell fehlt ein API-Schlüssel auf dem Server. "
-                 "Bitte in der .env konfigurieren und die API neu starten."
+            409, "Dieses kostenlose Modell ist noch nicht eingerichtet. "
+                 "Prüfe den Free-Tier-API-Schlüssel und ggf. die Google-Free-Tier-Freigabe."
         )
 
 
@@ -81,9 +81,9 @@ def _view(db: Session, user_id: int) -> dict:
         "models": public_catalog(),
         "selected_available": is_available(chosen),
         "description": (
-            "Nur die zentrale KI-Unterhaltung nutzt diese Modellwahl. "
-            "Kalender-/Aufgabenaktionen bleiben regelbasiert, "
-            "Telegram-Morgenbriefings weiterhin ohne KI."
+            "Nur kostenlose Modelle im aktiven Free Tier. Die zentrale "
+            "KI-Unterhaltung nutzt diese Auswahl. Kalender-/Aufgabenaktionen "
+            "bleiben regelbasiert; Telegram-Morgenbriefings weiterhin ohne KI."
         ),
     }
 
@@ -139,8 +139,9 @@ def usage(db: Db, user: CurrentUser):
     return {
         "period_days": 30,
         "models": list(totals.values()),
-        "note": "Kosten nur grobe Hochrechnung aus bekannten Tokenzahlen. "
-                "Nicht alle Anfragen liefern Tokenzahlen; echte Rechnung kann abweichen.",
+        "note": "Es werden nur kostenlose Modelle angeboten. Die Nutzungsstatistik "
+                "zeigt keine Abrechnung; überprüfe, dass deine Anbieteraccounts "
+                "auf ihren kostenlosen Tarifen bleiben.",
     }
 
 
@@ -150,8 +151,8 @@ def compare_models(payload: CompareRequest, db: Db, user: CurrentUser):
         raise HTTPException(422, "Wähle zwei unterschiedliche Modelle.")
     for key in (payload.model_a, payload.model_b):
         _require_available(key)
-    # Limit automatic retries and unexpected API spending. Ten attempts per
-    # rolling 24 hours = maximum five side-by-side comparisons per user.
+    # Free tiers have strict quotas. Ten attempts per rolling 24 hours
+    # = maximum five side-by-side comparisons per user.
     threshold = datetime.now(timezone.utc) - timedelta(hours=24)
     used = db.scalar(select(func.count(AIRequestMetric.id)).where(
         AIRequestMetric.user_id == user.id,
@@ -211,5 +212,6 @@ def compare_models(payload: CompareRequest, db: Db, user: CurrentUser):
         "results": results,
         "prompt_is_stored": False,
         "selection_changed": False,
-        "note": "Jeder Vergleich verursacht zwei separate API-Anfragen und ggf. Kosten.",
+        "note": "Jeder Vergleich verbraucht zwei kostenlose Free-Tier-Anfragen. "
+                "Bei ausgeschöpfter Quote wird kein kostenpflichtiges Modell genutzt.",
     }
