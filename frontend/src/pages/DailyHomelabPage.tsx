@@ -1,7 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router'
-import { getHomelabOverview } from '../homelabApi'
-import type { HomelabOverview } from '../types'
+import { useCallback, useEffect, useState } from 'react'
 import Icon from '../ui/Icon'
 import { errorMessage } from './dailyUtils'
 import { getProxmenuxDetails, getProxmenuxSummary } from './proxmenuxApi'
@@ -78,7 +75,6 @@ function Meter({ label, value }: { label: string; value: unknown }) {
 export default function DailyHomelabPage() {
   const [pm, setPm] = useState<ProxmenuxSummary | null>(null)
   const [details, setDetails] = useState<ProxmenuxDetails | null>(null)
-  const [overview, setOverview] = useState<HomelabOverview | null>(null)
   const [pageError, setPageError] = useState('')
   const [detailsError, setDetailsError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -87,33 +83,31 @@ export default function DailyHomelabPage() {
   const load = useCallback(async (force = false) => {
     setLoading(true)
     setPageError('')
-    const [monitorResult, labResult] = await Promise.allSettled([getProxmenuxSummary(force), getHomelabOverview()])
-    if (monitorResult.status === 'fulfilled') {
-      setPm(monitorResult.value)
-      if (monitorResult.value.configured) {
-        try { setDetails(await getProxmenuxDetails(force)); setDetailsError('') }
-        catch (e) { setDetailsError(errorMessage(e)) }
-      } else { setDetails(null); setDetailsError('') }
+    setDetailsError('')
+    // Both endpoints are read-only ProxMenux calls, with server-side caching.
+    const [summaryResult, detailsResult] = await Promise.allSettled([
+      getProxmenuxSummary(force), getProxmenuxDetails(force),
+    ])
+    if (summaryResult.status === 'fulfilled') setPm(summaryResult.value)
+    else {
+      setPm(null)
+      setPageError('ProxMenux ist derzeit nicht erreichbar. Prüfe WireGuard und die API-Verbindung.')
     }
-    if (labResult.status === 'fulfilled') setOverview(labResult.value)
-    if (monitorResult.status === 'rejected' && labResult.status === 'rejected') {
-      setPageError('Homelab ist derzeit nicht erreichbar. Prüfe deine VPN-Verbindung.')
+    if (detailsResult.status === 'fulfilled') setDetails(detailsResult.value)
+    else {
+      setDetails(null)
+      setDetailsError(errorMessage(detailsResult.reason))
     }
     setLoading(false)
   }, [])
   useEffect(() => { void load() }, [load])
 
-  const nodes = overview?.proxmox.nodes ?? []
-  const pveGuests = overview?.proxmox.guests ?? []
-  const liveGuests: ProxmenuxGuest[] = details && !details.section_errors.guests ? details.guests : pveGuests.map(g => ({
-    vmid: g.vmid, name: g.name, type: g.type === 'lxc' ? 'lxc' : 'qemu',
-    status: g.status, node: g.node, cpu: g.cpu_ratio, memory_used: g.memory_used, memory_total: g.memory_total,
-  }))
-  const knownGuests = Boolean(details && !details.section_errors.guests) || Boolean(overview?.proxmox.connected)
-  const guests = useMemo(() => liveGuests.filter(g =>
+  const knownGuests = Boolean(details?.configured && !details.section_errors.guests)
+  const liveGuests: ProxmenuxGuest[] = knownGuests ? details?.guests ?? [] : []
+  const guests = liveGuests.filter(g =>
     (filter === 'all' || (filter === 'running' ? g.status === 'running' : g.status !== 'running')) &&
     (!search.trim() || `${g.name} ${g.vmid ?? ''} ${g.node}`.toLowerCase().includes(search.trim().toLowerCase()))
-  ).sort((a, b) => (a.status !== 'running' ? 1 : 0) - (b.status !== 'running' ? 1 : 0) || (a.vmid ?? 0) - (b.vmid ?? 0)), [liveGuests, filter, search])
+  ).sort((a, b) => (a.status !== 'running' ? 1 : 0) - (b.status !== 'running' ? 1 : 0) || (a.vmid ?? 0) - (b.vmid ?? 0))
   const activeCount = knownGuests ? liveGuests.filter(g => g.status === 'running').length : null
   const alertCount = pm?.online ? pm.errors.length : null
   const health = String(pm?.health?.severity ?? pm?.health?.status ?? '').toLowerCase()
@@ -151,7 +145,7 @@ export default function DailyHomelabPage() {
     </div>
 
     <div className="ah-stat-grid ah15-stats">
-      <div className="ah-stat"><span className="ah-stat-icon cyan"><Icon name="server" size={20}/></span><strong>{overview?.proxmox.connected ? nodes.length : (loading ? '…' : '—')}</strong><span>Proxmox-Nodes</span></div>
+      <div className="ah-stat"><span className="ah-stat-icon cyan"><Icon name="server" size={20}/></span><strong>{details?.host.hostname && !details.section_errors.host ? 1 : '—'}</strong><span>Proxmox-Nodes</span></div>
       <div className="ah-stat"><span className="ah-stat-icon green"><Icon name="container" size={20}/></span><strong>{activeCount ?? '—'}</strong><span>Aktive VMs & LXCs</span></div>
       <div className="ah-stat"><span className="ah-stat-icon orange"><Icon name="activity" size={20}/></span><strong>{alertCount ?? '—'}</strong><span>Aktive Warnungen</span></div>
       <div className="ah-stat"><span className="ah-stat-icon violet"><Icon name="storage" size={20}/></span><strong>{details && !details.section_errors.backups ? backups.length : '—'}</strong><span>Backups (lokaler Node)</span></div>
@@ -171,18 +165,34 @@ export default function DailyHomelabPage() {
       </section>
 
       <section className="ah-card">
-        <div className="ah-section-heading"><div><span className="ah-card-kicker">PROXMOX API</span><h2>Deine Nodes</h2></div><Link className="ah-icon-btn" to="/homelab/setup" title="Proxmox konfigurieren"><Icon name="settings" size={18}/></Link></div>
-        {overview?.proxmox.connected ? <>{nodes.map(n => <div key={n.node} className="ah-node"><div className="ah-node-title"><Icon name="server" size={18}/><b>{n.node}</b><span className={`ah-small-status ${n.status === 'online' ? 'ok' : 'warn'}`}>{n.status}</span></div><div className="ah-node-metrics"><span>CPU <strong>{percent(n.cpu_ratio, true)}</strong></span><span>RAM <strong>{percent(n.memory_ratio, true)}</strong></span><span>Disk <strong>{percent(n.disk_ratio, true)}</strong></span></div></div>)}<p className="ah-muted ah-spaced">{overview.services.length} konfigurierte HTTP-Dienste</p></>
-          : <div className="ah-empty"><p>Proxmox-API noch nicht verbunden. ProxMenux kann trotzdem unabhängig davon genutzt werden.</p><Link className="ah-secondary-action" to="/homelab/setup">Proxmox verbinden</Link></div>}
-        {overview?.proxmox.error && <p className="ah-notice ah-error">{overview.proxmox.error}</p>}
+        <div className="ah-section-heading">
+          <div><span className="ah-card-kicker">PROXMENUX · READ-ONLY</span><h2>Dein Host</h2></div>
+          <Icon name="server" size={19}/>
+        </div>
+        {details?.host.hostname && !details.section_errors.host ? <div className="ah-node">
+          <div className="ah-node-title">
+            <Icon name="server" size={18}/>
+            <b>{details.host.hostname}</b>
+            <span className="ah-small-status ok">Monitor verbunden</span>
+          </div>
+          <div className="ah-node-metrics">
+            <span>Proxmox VE <strong>{details.host.pve_version || '—'}</strong></span>
+            <span>Kernel <strong>{details.host.kernel || '—'}</strong></span>
+          </div>
+          <p className="ah-muted ah-spaced">Alle Angaben stammen ausschließlich vom ProxMenux Monitor.</p>
+        </div> : <p className="ah-muted">
+          {details?.section_errors.host
+            ? errorLabels[details.section_errors.host] || 'Hostdetails sind derzeit nicht verfügbar.'
+            : 'Hostinformationen sind momentan nicht verfügbar.'}
+        </p>}
       </section>
     </div>
 
     <section className="ah-card ah15-section-spaced">
       <div className="ah-section-heading"><div><span className="ah-card-kicker">DEINE VIRTUALISIERUNG</span><h2>VMs & Container</h2></div><span className="ah-muted">{knownGuests ? `${liveGuests.length} insgesamt` : 'Keine Daten'}</span></div>
       <div className="ah15-filters"><div className="ah15-filter-buttons">{(['all', 'running', 'stopped'] as const).map(f => <button type="button" key={f} className={filter === f ? 'is-active' : ''} onClick={() => setFilter(f)}>{f === 'all' ? 'Alle' : f === 'running' ? 'Laufend' : 'Gestoppt'}</button>)}</div><input type="search" aria-label="VM oder Container suchen" placeholder="Name oder VMID suchen" value={search} onChange={e => setSearch(e.target.value)} /></div>
-      {knownGuests ? (guests.length ? <div className="ah-guests-grid ah15-guest-grid">{guests.slice(0, 100).map((g, i) => <div className="ah-guest" key={`${g.node}-${g.vmid}-${i}`}><span className={`ah-guest-dot ${g.status === 'running' ? 'ok' : ''}`}/><div><b>{g.name}</b><small>#{g.vmid ?? '?'} · {g.type === 'lxc' ? 'LXC' : 'VM'}{g.node ? ` · ${g.node}` : ''}</small></div><span className={`ah15-guest-status ${g.status === 'running' ? 'ok' : ''}`}>{statusLabel(g.status)}</span></div>)}</div> : <p className="ah-muted">Keine Gäste passend zum Filter gefunden.</p>) : <p className="ah-muted">Verbinde Proxmox oder ProxMenux, um deine VMs und LXCs anzuzeigen.</p>}
-      {details?.section_errors.guests && <small className="ah15-section-error">ProxMenux-VM-Liste: {errorLabels[details.section_errors.guests]}. {overview?.proxmox.connected ? 'Es werden die Proxmox-Daten angezeigt.' : ''}</small>}
+      {knownGuests ? (guests.length ? <div className="ah-guests-grid ah15-guest-grid">{guests.slice(0, 100).map((g, i) => <div className="ah-guest" key={`${g.node}-${g.vmid}-${i}`}><span className={`ah-guest-dot ${g.status === 'running' ? 'ok' : ''}`}/><div><b>{g.name}</b><small>#{g.vmid ?? '?'} · {g.type === 'lxc' ? 'LXC' : 'VM'}{g.node ? ` · ${g.node}` : ''}</small></div><span className={`ah15-guest-status ${g.status === 'running' ? 'ok' : ''}`}>{statusLabel(g.status)}</span></div>)}</div> : <p className="ah-muted">Keine Gäste passend zum Filter gefunden.</p>) : <p className="ah-muted">VM- und LXC-Daten werden ausschließlich über ProxMenux bereitgestellt.</p>}
+      {details?.section_errors.guests && <small className="ah15-section-error">ProxMenux-VM-Liste: {errorLabels[details.section_errors.guests]}. </small>}
     </section>
 
     <div className="ah-home-grid ah15-grid ah15-section-spaced">
