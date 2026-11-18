@@ -1,0 +1,163 @@
+/* v0.24 — first-party Liquid Glass voice controls.
+   The microphone never auto-starts or auto-submits a server action. */
+.ah24-voice-input {
+  border: 1px solid var(--liquid-panel-border);
+  background: var(--liquid-field);
+  color: var(--ah-text);
+  border-radius: 18px;
+  padding: 12px;
+  margin: 13px 0 3px;
+}
+.ah24-voice-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.ah24-voice-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 45px;
+  border-radius: 23px;
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 760;
+  background: linear-gradient(130deg, rgba(144,172,247,.33),rgba(147,113,203,.19)),var(--ah22-nav-bg);
+  border: 1px solid var(--liquid-glass-edge);
+  box-shadow: inset 0 1px 0 var(--liquid-glass-inner), 0 6px 18px rgba(20,36,75,.13);
+  color: var(--ah-text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ah24-voice-button.is-recording {
+  border-color: #e89b9b;
+  background: rgba(195,64,85,.17);
+}
+.ah24-voice-button:disabled,
+.ah24-voice-cancel:disabled { opacity: .55; cursor: not-allowed; }
+.ah24-recording-indicator, .ah24-voice-status {
+  font-size: 12px;
+  color: var(--ah-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ah24-recording-indicator { display:flex;align-items:center;gap:8px; }
+.ah24-live-dot {
+  width: 9px; height: 9px; flex: none; border-radius: 50%;
+  background: #ff6674;
+  box-shadow: 0 0 0 4px rgba(255,100,115,.12);
+  animation: ah24-pulse 1.2s ease-in-out infinite;
+}
+@keyframes ah24-pulse { 50% { box-shadow: 0 0 0 8px rgba(255,100,115,.02); } }
+.ah24-voice-file, .ah24-voice-cancel {
+  position: relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height: 44px;
+  gap:6px;
+  padding:8px 12px;
+  border-radius:20px;
+  border:1px solid var(--liquid-panel-border);
+  background:var(--ah22-nav-bg);
+  font-size:12px;
+  font-weight:650;
+  color:var(--ah-text);
+  cursor:pointer;
+}
+.ah24-voice-file:focus-within, .ah24-voice-button:focus-visible,
+.ah24-voice-cancel:focus-visible {
+  outline: 3px solid var(--ah-accent);
+  outline-offset: 3px;
+}
+.ah24-voice-file.is-disabled { opacity:.5; pointer-events:none; }
+.ah24-voice-file input {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  opacity:0;
+  cursor:pointer;
+  border-radius:inherit;
+}
+.ah24-voice-privacy, .ah24-voice-compact-hint {
+  display:block;
+  color:var(--ah-muted);
+  font-size:11px;
+  line-height:1.45;
+  margin:9px 2px 0;
+}
+.ah24-voice-error, .ah24-voice-notice {
+  font-size:12px;
+  line-height:1.45;
+  margin:10px 2px 0;
+}
+.ah24-voice-error { color: #f49ea2; }
+.ah24-voice-notice { color:var(--ah22-soft-ink); }
+.ah24-read-toggle {
+  min-height:38px;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  border-radius:14px;
+  padding:7px 10px;
+  color:var(--ah22-soft-ink);
+  background:var(--ah22-nav-bg);
+  border:1px solid var(--liquid-panel-border);
+  font-size:11px;
+  font-weight:700;
+}
+.ah24-read-toggle.is-active {
+  color:var(--ah-text);
+  border-color:var(--ah-accent);
+  background:var(--liquid-active);
+}
+.ah24-read-toggle:disabled { opacity:.5; }
+.ah24-listen-button {
+  align-self:flex-start;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:5px 8px;
+  border-radius:9px;
+  border:1px solid var(--liquid-panel-border);
+  background:var(--ah22-nav-bg);
+  color:var(--ah-muted);
+  font-size:10px;
+  cursor:pointer;
+  margin-top:5px;
+}
+.ah24-chat-voice {
+  flex: none;
+  margin: 5px 10px 9px;
+  max-height: 37dvh;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.ah24-chat-voice .ah24-voice-input {
+  margin:0;
+  padding:10px;
+  border-radius:16px;
+}
+.ah24-chat-mic.is-active {
+  color:var(--ah-accent)!important;
+  border-color:var(--ah-accent)!important;
+  background:var(--liquid-active)!important;
+}
+@media(max-width:760px) {
+  .ah24-read-toggle {
+    width:37px;
+    height:37px;
+    min-height:37px;
+    justify-content:center;
+    padding:6px;
+  }
+  .ah24-read-toggle span { display:none; }
+  .ah24-chat-voice { max-height:28dvh; }
+  .ah24-voice-button { min-height:46px; }
+  .ah24-voice-input.is-compact .ah24-voice-compact-hint { display:none; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .ah24-live-dot { animation:none; }
+}
