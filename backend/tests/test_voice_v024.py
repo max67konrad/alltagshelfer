@@ -79,6 +79,15 @@ class VoiceRouteTests(unittest.TestCase):
             self.assertEqual(err.exception.status_code, 502)
             self.assertNotIn("secret", err.exception.detail)
 
+    def test_free_tier_rate_limit_is_distinct_from_server_failures(self):
+        file = FakeUpload("sample.m4a", b"voice")
+        with patch("app.routes.audio.run_in_threadpool", new_callable=AsyncMock,
+                   side_effect=TranscriptionError("rate limit", rate_limited=True)):
+            with self.assertRaises(HTTPException) as err:
+                asyncio.run(transcribe(file))
+            self.assertEqual(err.exception.status_code, 429)
+            self.assertNotIn("rate limit", err.exception.detail)
+
     def test_transcription_model_allowlist_rejects_unapproved_ones(self):
         with patch.dict(os.environ, {"GROQ_API_KEY": "fake-key", "AUDIO_MODEL": "paid/unapproved"}):
             with patch("app.services.transcription.httpx.Client") as client:
