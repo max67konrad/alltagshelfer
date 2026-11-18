@@ -4,6 +4,7 @@ import { getCalendarIntegrations, syncCalendarIntegration } from '../calendarApi
 import type { CalendarIntegration } from '../types'
 import { useAuth } from '../auth/AuthContext'
 import Icon from '../ui/Icon'
+import { APP_VERSION } from '../version'
 import { disablePush, enablePush, isStandalone, pushConfig, pushSupported, pushTest } from '../pushApi'
 import { errorMessage } from './dailyUtils'
 import { loadHomePreferences, saveHomePreferences } from '../preferences'
@@ -42,6 +43,6 @@ export default function DailySettingsPage(){
       {([['calendar','Kalender'],['tasks','Aufgaben'],['reminders','Erinnerungen'],['homelab','Homelab']] as const).map(([id,label])=><label className="ah-setting-line ah-pref-row" key={id}><span>{label}</span><input type="checkbox" checked={homePrefs[id]} onChange={event=>changeHomePrefs(id,event.target.checked)} aria-label={`${label} auf Startseite anzeigen`} /></label>)}
       <p className="ah-hint">Die vier Kennzahlen bleiben oben sichtbar. Versteckte Kacheln laden keine zusätzlichen Inhalte, sondern nutzen die vorhandenen Daten.</p>
     </section>
-    <section className="ah-card"><div className="ah-section-heading"><div><span className="ah-card-kicker">ACCOUNT & SYSTEM</span><h2>Alltagshelfer v0.16</h2></div><Icon name="shield" size={22}/></div><div className="ah-setting-line"><span>Angemeldet als</span><b>{user?.username}</b></div><div className="ah-setting-line"><span>Ausgeblendete Bereiche</span><b>Ideen · Projekte · Business · News</b></div><p className="ah-hint">Alte Daten und Quellcodedateien bleiben erhalten. FEATURE_LEGACY_ENABLED reaktiviert die alten API-Routen; die alte Navigation bleibt separat archiviert.</p><button type="button" className="ah-secondary-action" onClick={()=>void logout()}><Icon name="logout" size={17}/> Abmelden</button></section></div>
+    <section className="ah-card"><div className="ah-section-heading"><div><span className="ah-card-kicker">ACCOUNT & SYSTEM</span><h2>Alltagshelfer v{APP_VERSION}</h2></div><Icon name="shield" size={22}/></div><div className="ah-setting-line"><span>Angemeldet als</span><b>{user?.username}</b></div><div className="ah-setting-line"><span>Ausgeblendete Bereiche</span><b>Ideen · Projekte · Business · News</b></div><p className="ah-hint">Alte Daten und Quellcodedateien bleiben erhalten. FEATURE_LEGACY_ENABLED reaktiviert die alten API-Routen; die alte Navigation bleibt separat archiviert.</p><button type="button" className="ah-secondary-action" onClick={()=>void logout()}><Icon name="logout" size={17}/> Abmelden</button></section></div>
   </div>
 }

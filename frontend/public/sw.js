@@ -1,5 +1,5 @@
 /* Alltagshelfer PWA: only immutable assets are cached; NEVER cache /api or user data. */
-const VERSION = 'alltagshelfer-assets-v0.14.1';
+const VERSION = 'alltagshelfer-assets-v0.16.1';
 self.addEventListener('install', event => { event.waitUntil(self.skipWaiting()); });
 self.addEventListener('activate', event => {
   event.waitUntil((async()=>{

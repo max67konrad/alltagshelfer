@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import CommandPalette from '../components/CommandPalette'
+import BrandMark from '../ui/BrandMark'
+import { APP_VERSION } from '../version'
 import QuickCapture from '../components/QuickCapture'
 import type { CaptureMode } from '../components/QuickCapture'
 import Icon from '../ui/Icon'
@@ -78,7 +80,7 @@ export default function AppShell() {
   return <div className={`ah-shell${sidebarCollapsed ? " ah-shell-collapsed" : ""}`}>
     <aside className="ah-sidebar">
       <NavLink to="/" className="ah-brand" aria-label="Alltagshelfer Startseite">
-        <span className="ah-brand-icon"><Icon name="sparkle" size={21} /></span>
+        <span className="ah-brand-icon"><BrandMark size={40} /></span>
         <span className="ah-brand-text"><b>alltagshelfer</b><small>DEIN PERSÖNLICHER ASSISTENT</small></span>
       </NavLink>
       <span className="ah-nav-label">MENÜ</span>
@@ -90,7 +92,7 @@ export default function AppShell() {
       <button type="button" className="ah-primary-action ah-sidebar-capture" onClick={() => openCapture('task')}><Icon name="plus" size={18}/> Schnell erfassen</button>
       <div className="ah-sidebar-footer">
         <span className="ah-avatar">{user?.username?.charAt(0).toUpperCase() || 'A'}</span>
-        <div className="ah-sidebar-identity"><b>{user?.username}</b><small>Dein Homelab · v0.16.0</small></div>
+        <div className="ah-sidebar-identity"><b>{user?.username}</b><small>Dein Homelab · v{APP_VERSION}</small></div>
         <button type="button" onClick={() => void logout()} className="ah-icon-btn" aria-label="Abmelden"><Icon name="logout" size={18} /></button>
       </div>
     </aside>
@@ -110,7 +112,7 @@ export default function AppShell() {
             <Icon name="search" size={18}/><span>Seite oder Aktion suchen</span><kbd>Strg K</kbd>
           </button>
         </div>
-        <NavLink to="/" className="ah-header-logo"><span className="ah-brand-icon"><Icon name="sparkle" size={18} /></span><b>alltagshelfer</b></NavLink>
+        <NavLink to="/" className="ah-header-logo"><span className="ah-brand-icon"><BrandMark size={32} /></span><b>alltagshelfer</b></NavLink>
         <div className="ah-header-right">
           <span className="ah-privacy"><span className="ah-online-dot" /> Privat & selbstgehostet</span>
           <button type="button" className="ah-header-add" onClick={() => openCapture('task')} aria-label="Schnellerfassung öffnen"><Icon name="plus" size={21} /></button>
