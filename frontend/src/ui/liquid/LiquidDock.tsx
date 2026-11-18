@@ -127,6 +127,13 @@ export default function LiquidDock({ main, secondary }: Props) {
     const link = (event.target as Element).closest<HTMLElement>('[data-liquid-tab]')
     const destination = link?.dataset.liquidTo
     const touch = event.touches[0]
+    if (destination) {
+      // A touch on the dock means the user wants to leave the scrolling page.
+      // On iOS, setting a scroll container's current offset also ends its
+      // kinetic scrolling; keep the position unchanged while ending momentum.
+      const content = document.querySelector<HTMLElement>('.ah-liquid-main')
+      if (content) content.scrollTop = content.scrollTop
+    }
     touchStart.current = destination
       ? { point: { x: touch.clientX, y: touch.clientY, time: performance.now(), id: touch.identifier }, destination }
       : null
