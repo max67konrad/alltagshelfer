@@ -90,6 +90,22 @@ class FeedParserTests(unittest.TestCase):
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["url"], "https://www.heise.de/news/Artikel-123.html")
 
+    def test_dedup_preserves_multiple_source_sections(self):
+        inland = news.parse_feed(
+            news.SOURCE_BY_ID["tagesschau_inland"],
+            rss("Diese Meldung betrifft auch die Welt", "https://www.tagesschau.de/inland/test-100.html"),
+            now=NOW,
+        )
+        world = news.parse_feed(
+            news.SOURCE_BY_ID["tagesschau_welt"],
+            rss("Diese Meldung betrifft auch die Welt", "https://www.tagesschau.de/inland/test-100.html"),
+            now=NOW,
+        )
+        combined = news._combine([inland, world])
+        self.assertEqual(len(combined), 1)
+        self.assertEqual(combined[0]["source_ids"], ["tagesschau_inland", "tagesschau_welt"])
+        self.assertEqual(set(combined[0]["topics"]), {"deutschland", "welt"})
+
     def test_reject_untrusted_or_unencrypted_article_destinations(self):
         source = news.SOURCE_BY_ID["heise_it"]
         for url in (
@@ -170,6 +186,12 @@ class PersonalNewsStateTests(unittest.TestCase):
         self.assertEqual(len(result["items"]), 1)
         change_settings(NewsSettingsUpdate(sources=[]), self.db, self.user)
         self.assertEqual(_stories(self.db, self.user, topic="all")["items"], [])
+
+    def test_overlapping_source_can_show_stories_when_first_source_is_disabled(self):
+        self.article["source_ids"] = ["heise_it", "heise_security"]
+        change_settings(NewsSettingsUpdate(sources=["heise_security"]), self.db, self.user)
+        result = _stories(self.db, self.user, topic="it", source="heise_security")
+        self.assertEqual(len(result["items"]), 1)
 
     def test_user_can_save_article_then_retrieve_after_feed_disappears(self):
         article_id = self.article["id"]
