@@ -25,6 +25,11 @@ class CalendarSyncError(RuntimeError):
     pass
 
 
+class CalendarSyncConflict(CalendarSyncError):
+    """The iCloud event changed remotely; refuse to overwrite it."""
+    pass
+
+
 @dataclass
 class RemoteCalendarInfo:
     name: str
@@ -266,9 +271,13 @@ def _parse_remote_event(resource: Any, tz: ZoneInfo) -> dict[str, Any] | None:
     elif recurrence_raw is not None:
         recurrence_id = str(recurrence_raw)
 
+    editable = not any(component.get(key) is not None for key in (
+        "RRULE", "RDATE", "EXDATE", "RECURRENCE-ID", "ORGANIZER", "ATTENDEE",
+    ))
     return {
         "uid": uid,
         "recurrence_id": recurrence_id,
+        "editable": editable,
         "title": _safe_text(component.get("SUMMARY")) or "Ohne Titel",
         "description": _safe_text(component.get("DESCRIPTION")),
         "location": _safe_text(component.get("LOCATION")),
@@ -412,6 +421,21 @@ def sync_integration(db: Session, integration: CalendarIntegration) -> SyncResul
                     seen_keys.add(key)
                     seen_count += 1
                     event = db.scalar(select(CalendarEvent).where(CalendarEvent.external_id == key))
+                    if event is None and parsed["editable"] and parsed["recurrence_id"] is None:
+                        # A non-recurring imported event can be moved in time via
+                        # Alltagshelfer or iPhone. Its old key contained DTSTART;
+                        # retain the existing DB row (and ID) by its stable UID.
+                        matches = db.scalars(
+                            select(CalendarEvent).where(
+                                CalendarEvent.integration_id == integration.id,
+                                CalendarEvent.external_calendar_id == local_calendar.id,
+                                CalendarEvent.external_uid == parsed["uid"],
+                                CalendarEvent.external_recurrence_id.is_(None),
+                            ).limit(2)
+                        ).all()
+                        if len(matches) == 1:
+                            event = matches[0]
+                            event.external_id = key
                     if event is None:
                         event = CalendarEvent(
                             title=parsed["title"],
@@ -427,7 +451,9 @@ def sync_integration(db: Session, integration: CalendarIntegration) -> SyncResul
                             external_href=parsed["href"],
                             external_uid=parsed["uid"],
                             external_recurrence_id=parsed["recurrence_id"],
-                            read_only=not parsed["uid"].startswith("ideas-ai-"),
+                            read_only=not (
+                                local_calendar.writable and parsed["editable"] and parsed["href"]
+                            ),
                         )
                         db.add(event)
                         created += 1
@@ -443,9 +469,11 @@ def sync_integration(db: Session, integration: CalendarIntegration) -> SyncResul
                         event.external_href = parsed["href"]
                         event.external_uid = parsed["uid"]
                         event.external_recurrence_id = parsed["recurrence_id"]
-                        # Keep Assistant-created synced events editable.
-                        if not parsed["uid"].startswith("ideas-ai-"):
-                            event.read_only = True
+                        # A simple, standalone iCloud event can be edited.
+                        # Recurrences/invitations remain protected; remote writes revalidate.
+                        event.read_only = not (
+                            local_calendar.writable and parsed["editable"] and parsed["href"]
+                        )
                         updated += 1
 
                 stale = db.scalars(
@@ -571,15 +599,74 @@ def push_new_event(
         client.close()
 
 
-def update_remote_event(db: Session, event: CalendarEvent) -> None:
+def _event_snapshot(event: CalendarEvent) -> dict[str, Any]:
+    """Fields checked before a remote write so stale local copies never win."""
+    return {
+        "title": event.title,
+        "description": event.description,
+        "start_at": event.start_at,
+        "end_at": event.end_at,
+        "all_day": event.all_day,
+        "location": event.location,
+    }
+
+
+def _checked_remote_event(db: Session, calendar: Any, event: CalendarEvent,
+                          expected: dict[str, Any]) -> Any:
+    """Reload the full iCloud resource and refuse unsafe or stale modifications.
+
+    This intentionally excludes recurring calendar resources and invitations.
+    The search(expand=True) result may omit recurrence metadata, so only the
+    freshly retrieved *unexpanded* object is authoritative.
+    """
+    remote = calendar.event_by_url(event.external_href)
+    remote.load()
+    ical = remote.get_icalendar_instance()
+    components = [
+        component for component in ical.subcomponents
+        if getattr(component, "name", None) == "VEVENT"
+    ]
+    if len(components) != 1:
+        raise CalendarSyncConflict(
+            "Dieser Serientermin kann hier noch nicht bearbeitet werden. "
+            "Bitte Apple Kalender verwenden."
+        )
+    component = components[0]
+    if any(component.get(prop) is not None for prop in (
+        "RRULE", "RDATE", "EXDATE", "RECURRENCE-ID", "ORGANIZER", "ATTENDEE",
+    )):
+        raise CalendarSyncConflict(
+            "Serientermine und Einladungen bitte vorerst in Apple Kalender bearbeiten."
+        )
+    parsed = _parse_remote_event(remote, _pref_timezone(db))
+    if parsed is None or parsed["uid"] != event.external_uid:
+        raise CalendarSyncConflict(
+            "Der Termin konnte in iCloud nicht eindeutig zugeordnet werden. "
+            "Bitte zuerst synchronisieren."
+        )
+    for field in ("title", "description", "start_at", "end_at", "all_day", "location"):
+        if parsed[field] != expected[field]:
+            raise CalendarSyncConflict(
+                "Der Termin wurde inzwischen in iCloud geaendert. "
+                "Bitte zuerst synchronisieren und dann erneut bearbeiten."
+            )
+    return remote
+
+
+def update_remote_event(
+    db: Session,
+    event: CalendarEvent,
+    *,
+    expected: dict[str, Any],
+) -> None:
     if event.read_only or not event.external_calendar_id or not event.external_href:
-        raise CalendarSyncError("Dieser externe Termin ist in Ideas AI schreibgeschuetzt.")
+        raise CalendarSyncError("Dieser iCloud-Termin ist schreibgeschuetzt.")
     external_calendar = db.get(ExternalCalendar, event.external_calendar_id)
-    if external_calendar is None:
-        raise CalendarSyncError("Externer Kalender nicht gefunden.")
+    if external_calendar is None or not external_calendar.enabled or not external_calendar.writable:
+        raise CalendarSyncError("Dieser iCloud-Kalender ist nicht beschreibbar.")
     _, client, calendar = _load_remote_calendar(db, external_calendar)
     try:
-        remote = calendar.event_by_url(event.external_href)
+        remote = _checked_remote_event(db, calendar, event, expected)
         tz = _pref_timezone(db)
         with remote.edit_icalendar_component() as component:
             component["SUMMARY"] = event.title
@@ -600,7 +687,14 @@ def update_remote_event(db: Session, event: CalendarEvent) -> None:
                 component.add("DTSTART", event.start_at)
                 component.add("DTEND", event.end_at)
         remote.save()
+    except CalendarSyncConflict:
+        raise
     except Exception as exc:
+        if _http_status_from_exception(exc) in {409, 412}:
+            raise CalendarSyncConflict(
+                "iCloud hat die Aktualisierung wegen einer gleichzeitigen Aenderung abgelehnt. "
+                "Bitte synchronisieren."
+            ) from exc
         raise CalendarSyncError("iCloud-Termin konnte nicht aktualisiert werden.") from exc
     finally:
         client.close()
@@ -608,15 +702,23 @@ def update_remote_event(db: Session, event: CalendarEvent) -> None:
 
 def delete_remote_event(db: Session, event: CalendarEvent) -> None:
     if event.read_only or not event.external_calendar_id or not event.external_href:
-        raise CalendarSyncError("Dieser externe Termin ist in Ideas AI schreibgeschuetzt.")
+        raise CalendarSyncError("Dieser iCloud-Termin ist schreibgeschuetzt.")
     external_calendar = db.get(ExternalCalendar, event.external_calendar_id)
-    if external_calendar is None:
-        raise CalendarSyncError("Externer Kalender nicht gefunden.")
+    if external_calendar is None or not external_calendar.enabled or not external_calendar.writable:
+        raise CalendarSyncError("Dieser iCloud-Kalender ist nicht beschreibbar.")
     _, client, calendar = _load_remote_calendar(db, external_calendar)
     try:
-        remote = calendar.event_by_url(event.external_href)
+        remote = _checked_remote_event(db, calendar, event, _event_snapshot(event))
+        # caldav 3.2.1 does not offer conditional delete; preflight protects
+        # against stale copies but a tiny race remains between GET and DELETE.
         remote.delete()
+    except CalendarSyncConflict:
+        raise
     except Exception as exc:
+        if _http_status_from_exception(exc) in {409, 412}:
+            raise CalendarSyncConflict(
+                "iCloud hat das Loeschen wegen einer gleichzeitigen Aenderung abgelehnt."
+            ) from exc
         raise CalendarSyncError("iCloud-Termin konnte nicht geloescht werden.") from exc
     finally:
         client.close()

@@ -26,6 +26,10 @@ jobs:
       - name: Typecheck and build
         working-directory: frontend
         run: npm run build
+      - name: Test morning prioritization
+        env:
+          TZ: Europe/Berlin
+        run: node --test frontend/tests/morningPlan.test.mjs
       - name: Verify old UI and Proxmox API remain dormant
         run: node scripts/verify-active-ui.mjs
 

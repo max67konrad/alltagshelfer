@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import { DATA_CHANGED_EVENT } from '../components/QuickCapture'
+import MorningCockpit from './MorningCockpit'
 import { getCalendarEvents } from '../calendarApi'
 import { getTasks, updateGlobalTask } from '../taskApi'
 import { getReminders, updateReminder } from '../reminderApi'
@@ -25,6 +26,8 @@ export default function TodayPage() {
   const [prefs, setPrefs] = useState<HomePreferences>(loadHomePreferences)
   const [now, setNow] = useState(() => new Date())
   const [busy, setBusy] = useState(true)
+  const [calendarLoaded, setCalendarLoaded] = useState(false)
+  const [workingTaskId, setWorkingTaskId] = useState<number | null>(null)
   const [snoozingIds, setSnoozingIds] = useState<number[]>([])
   const [error, setError] = useState('')
   const [updated, setUpdated] = useState<Date | null>(null)
@@ -48,9 +51,12 @@ export default function TodayPage() {
         getCalendarEvents(start.toISOString(), end.toISOString()),
         getTasks('personal'), getReminders(),
       ])
-      if (e.status === 'fulfilled') setEvents(e.value)
+      if (e.status === 'fulfilled') { setEvents(e.value); setCalendarLoaded(true) }
+      else { setEvents([]); setCalendarLoaded(false) }
       if (t.status === 'fulfilled') setTasks(t.value)
+      else setTasks([])
       if (r.status === 'fulfilled') setReminders(r.value)
+      else setReminders([])
       if ([e, t, r].some(x => x.status === 'rejected')) {
         setError('Einige Daten konnten nicht geladen werden. Falls du unterwegs bist, prüfe WireGuard und lade erneut.')
       }
@@ -91,8 +97,24 @@ export default function TodayPage() {
   }, [load])
 
   async function complete(task: GlobalTask) {
-    try { await updateGlobalTask(task.id, { status: 'done' }); setTasks(current => current.filter(x => x.id !== task.id)) }
-    catch (err) { setError(errorMessage(err)) }
+    if (workingTaskId !== null) return
+    setWorkingTaskId(task.id)
+    try {
+      await updateGlobalTask(task.id, { status: 'done' })
+      setTasks(current => current.filter(x => x.id !== task.id))
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally { setWorkingTaskId(null) }
+  }
+  async function startTask(task: GlobalTask) {
+    if (workingTaskId !== null) return
+    setWorkingTaskId(task.id)
+    try {
+      const updated = await updateGlobalTask(task.id, { status: 'doing' })
+      setTasks(current => current.map(item => item.id === task.id ? updated : item))
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally { setWorkingTaskId(null) }
   }
   async function snooze(reminder: Reminder, minutes: number) {
     if (snoozingIds.includes(reminder.id)) return
@@ -107,15 +129,8 @@ export default function TodayPage() {
   const hour = now.getHours()
   const hello = hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Guten Tag' : 'Guten Abend'
   const pending = reminders.filter(x => x.status === 'pending').sort((a, b) => new Date(a.due_at).getTime() - new Date(b.due_at).getTime())
-  const overdueReminders = pending.filter(item => new Date(item.due_at).getTime() <= now.getTime())
-  const overdueTasks = tasks.filter(task => isDue(task.due_date))
   const upcoming = [...tasks].sort((a, b) => Number(isDue(b.due_date)) - Number(isDue(a.due_date)) ||
     new Date(a.due_date ?? '9999-01-01').getTime() - new Date(b.due_date ?? '9999-01-01').getTime()).slice(0, 4)
-  // Only future starts qualify as the next appointment; ongoing events get their own label.
-  const futureEvent = [...events].filter(event => new Date(event.start_at).getTime() > now.getTime())
-    .sort((a, b) => new Date(a.start_at).getTime() - new Date(b.start_at).getTime())[0]
-  const ongoingEvent = events.find(event => new Date(event.start_at).getTime() <= now.getTime() && new Date(event.end_at).getTime() > now.getTime())
-  const nextEvent = ongoingEvent ?? futureEvent
   const health = monitor?.health?.severity ?? monitor?.health?.status ?? null
 
   return <div className="ah-page ah-today">
@@ -139,24 +154,13 @@ export default function TodayPage() {
       <Link className="ah-stat" to="/homelab"><span className="ah-stat-icon green"><Icon name="homelab" size={19}/></span><strong>{monitor?.configured ? (monitor.online ? 'Online' : 'Prüfen') : '—'}</strong><span>Homelab</span></Link>
     </div>
 
-    {!busy && (overdueReminders.length > 0 || overdueTasks.length > 0 || nextEvent) && <section className="ah-focus-card" aria-label="Jetzt wichtig">
-      <div className="ah-section-heading"><div><span className="ah-card-kicker">DEIN FOKUS</span><h2>Jetzt wichtig</h2></div><Icon name="target" size={20}/></div>
-      {overdueReminders.slice(0, 2).map(item => <div className="ah-focus-row" key={`r-${item.id}`}>
-        <span className="ah-focus-symbol ah-focus-warning"><Icon name="reminders" size={17}/></span>
-        <div><b>{item.title}</b><small>Erinnerung fällig seit {shortDate(item.due_at)}</small></div>
-        <button type="button" className="ah-focus-later" disabled={snoozingIds.includes(item.id)} onClick={() => void snooze(item, 60)}>+1 Std.</button>
-      </div>)}
-      {overdueTasks.slice(0, 2).map(item => <div className="ah-focus-row" key={`t-${item.id}`}>
-        <span className="ah-focus-symbol"><Icon name="tasks" size={17}/></span>
-        <div><b>{item.title}</b><small>Aufgabe überfällig · {item.due_date ? shortDate(item.due_date) : ''}</small></div>
-        <button className="ah-focus-later" type="button" onClick={() => void complete(item)}>Erledigt</button>
-      </div>)}
-      {nextEvent && <Link className="ah-focus-row" to="/calendar">
-        <span className="ah-focus-symbol ah-focus-event"><Icon name="calendar" size={17}/></span>
-        <div><b>{nextEvent.title}</b><small>{nextEvent.all_day ? 'Ganztägig' : `${clock(nextEvent.start_at)} Uhr`} · {new Date(nextEvent.start_at).getTime() > now.getTime() ? 'Nächster Termin' : 'Läuft gerade'}</small></div>
-        <Icon name="clock" size={16}/>
-      </Link>}
-    </section>}
+    {!busy && <MorningCockpit
+      now={now} tasks={tasks} reminders={reminders} events={events}
+      calendarLoaded={calendarLoaded} workingTaskId={workingTaskId} snoozingIds={snoozingIds}
+      onStartTask={task => { void startTask(task) }}
+      onFinishTask={task => { void complete(task) }}
+      onSnooze={(reminder, minutes) => { void snooze(reminder, minutes) }}
+    />}
 
     <div className="ah-home-grid">
       {prefs.calendar && <section className="ah-card">
