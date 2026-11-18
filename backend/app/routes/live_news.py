@@ -196,6 +196,8 @@ def update_story_state(article_id: str, update: StoryStateUpdate, db: Db, user: 
     if update.saved is None and update.read is None:
         raise HTTPException(422, "Keine Aenderung angefordert")
     existing = db.get(EditorialNewsState, (user.id, article_id))
+    if existing is None and update.saved is not True and update.read is not True:
+        return {"id": article_id, "saved": False, "read": False}
     if existing is None:
         item = next(
             (story for story in catalog()["items"] if story["id"] == article_id), None
@@ -205,6 +207,7 @@ def update_story_state(article_id: str, update: StoryStateUpdate, db: Db, user: 
         existing = EditorialNewsState(
             user_id=user.id,
             article_id=article_id,
+            saved=False,
             title=item["title"],
             url=item["url"],
             source_id=item["source_id"],
