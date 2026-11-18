@@ -75,3 +75,9 @@ test('after 21h no new focus window is proposed', () => {
   const slot = nextFreeWindow([], new Date('2026-11-18T21:30:00+01:00'))
   assert.equal(slot, null)
 })
+
+test('before 08:00 free time starts at 08:00, not later', () => {
+  const slot = nextFreeWindow([], new Date('2026-11-18T07:58:00+01:00'))
+  assert.equal(slot.start.getHours(), 8)
+  assert.equal(slot.start.getMinutes(), 0)
+})
