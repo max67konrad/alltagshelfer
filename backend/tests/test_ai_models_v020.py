@@ -1,9 +1,8 @@
-"""v0.20 multi-provider checks: no live API calls, no credentials in output."""
+"""Offline tests: v0.20 only free-tier AI models and no paid endpoints."""
 from __future__ import annotations
 
 import os
 import unittest
-from datetime import datetime, timezone, timedelta
 from unittest.mock import patch
 
 os.environ.setdefault("POSTGRES_USER", "test")
@@ -15,140 +14,175 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from app.database import Base
-from app.models import AIRequestMetric, AIUserSetting, User
+from app.models import AIRequestMetric, User
 from app.routes.ai_models import (
     CompareRequest, ModelUpdate, _require_available, compare_models,
     config, get_selected_model, select_model, usage,
 )
 from app.services.ai_providers import (
-    MODELS, ModelReply, ProviderError, _extract_anthropic, _extract_openai,
-    complete_text, estimate_cost, is_available, public_catalog,
+    MODELS, ModelReply, ProviderError, _extract_gemini,
+    _extract_openrouter, complete_text, is_available, public_catalog,
 )
 
 
 def fake_reply(model_key: str) -> ModelReply:
     return ModelReply(
-        text="Verständliche Antwort für den Test.", model_id=model_key,
+        text="Antwort auf die neutrale Testfrage.",
+        model_id=model_key,
         provider=MODELS[model_key].provider,
-        input_tokens=100, output_tokens=75,
-        duration_ms=130,
-        estimated_usd=estimate_cost(MODELS[model_key], 100, 75),
+        input_tokens=100,
+        output_tokens=75,
+        duration_ms=145,
+        estimated_usd=None,
     )
 
 
-class ProviderTests(unittest.TestCase):
-    def test_groq_is_initial_default_and_models_are_allowlisted(self):
-        self.assertIn("groq", MODELS)
-        self.assertEqual(len(MODELS), 4)
-        self.assertEqual(MODELS["openai_sol"].model, "gpt-6.2-sol")
-        self.assertEqual(MODELS["claude_sonnet"].model, "claude-sonnet-5-5")
-
-    def test_public_catalog_contains_no_key(self):
-        with patch.dict(os.environ, {
-            "GROQ_API_KEY": "top-secret-token-xyz",
-            "OPENAI_API_KEY": "",
-            "ANTHROPIC_API_KEY": "",
-        }):
-            result = public_catalog()
-            self.assertTrue(next(x for x in result if x["id"] == "groq")["available"])
-            self.assertFalse(next(x for x in result if x["id"] == "openai_sol")["available"])
-            self.assertNotIn("top-secret-token-xyz", str(result))
-
-    def test_missing_key_never_calls_network(self):
-        with patch.dict(os.environ, {"OPENAI_API_KEY": ""}), \
-             patch("app.services.ai_providers._http_post") as network:
-            with self.assertRaises(ProviderError):
-                complete_text("openai_sol", system_prompt="System", user_content="Test")
-            network.assert_not_called()
-
-    def test_unlisted_model_never_calls_network(self):
-        with self.assertRaises(ProviderError):
-            complete_text("my-custom-model", system_prompt="System", user_content="Test")
-
-    def test_openai_parses_message_text_and_token_usage(self):
-        result = {
-            "output": [
-                {"type": "reasoning", "summary": []},
-                {"type": "message", "content": [
-                    {"type": "output_text", "text": "Die richtige Antwort."},
-                ]},
-            ],
-            "usage": {"input_tokens": 140, "output_tokens": 220},
-        }
-        self.assertEqual(_extract_openai(result), ("Die richtige Antwort.", 140, 220))
-
-    def test_claude_ignores_hidden_thinking_blocks(self):
-        result = {
-            "content": [
-                {"type": "thinking", "thinking": "do not show"},
-                {"type": "text", "text": "Kurze nutzbare Antwort."},
-            ],
-            "usage": {"input_tokens": 51, "output_tokens": 103},
-        }
+class FreeProviderTests(unittest.TestCase):
+    def test_model_catalog_contains_no_paid_endpoints(self):
         self.assertEqual(
-            _extract_anthropic(result),
-            ("Kurze nutzbare Antwort.", 51, 103),
+            set(MODELS),
+            {"groq", "groq_qwen", "gemini_lite", "openrouter_free"},
         )
+        self.assertEqual(MODELS["groq"].model, "openai/gpt-oss-120b")
+        self.assertEqual(MODELS["groq_qwen"].model, "qwen/qwen3.8-27b")
+        self.assertEqual(MODELS["gemini_lite"].model, "gemini-3.1-flash-lite")
+        self.assertEqual(MODELS["openrouter_free"].model, "openrouter/free")
+        self.assertTrue(all(x["free_only"] for x in public_catalog()))
 
-    def test_openai_adapter_uses_responses_api_without_storing_prompt(self):
-        with patch.dict(os.environ, {"OPENAI_API_KEY": "fake-do-not-log"}), \
+    def test_catalog_never_reveals_server_keys(self):
+        with patch.dict(os.environ, {
+            "GROQ_API_KEY": "super-secret",
+            "GEMINI_API_KEY": "another-secret",
+            "GEMINI_FREE_TIER_CONFIRMED": "true",
+            "OPENROUTER_API_KEY": "third-secret",
+        }):
+            contents = str(public_catalog())
+            self.assertNotIn("super-secret", contents)
+            self.assertNotIn("another-secret", contents)
+            self.assertNotIn("third-secret", contents)
+            self.assertTrue(all(item["available"] for item in public_catalog()))
+
+    def test_google_free_project_requires_explicit_confirmation(self):
+        with patch.dict(os.environ, {
+            "GEMINI_API_KEY": "some-google-key",
+            "GEMINI_FREE_TIER_CONFIRMED": "",
+        }):
+            self.assertFalse(is_available("gemini_lite"))
+            with patch("app.services.ai_providers._http_post") as post:
+                with self.assertRaisesRegex(ProviderError, "gesperrt"):
+                    complete_text("gemini_lite", system_prompt="Deutsch", user_content="Frage")
+                post.assert_not_called()
+
+    def test_missing_openrouter_key_never_calls_api(self):
+        with patch.dict(os.environ, {"OPENROUTER_API_KEY": ""}):
+            with patch("app.services.ai_providers._http_post") as post:
+                with self.assertRaises(ProviderError):
+                    complete_text("openrouter_free", system_prompt="Deutsch", user_content="Frage")
+                post.assert_not_called()
+
+    def test_custom_or_paid_model_id_is_rejected(self):
+        for key in ("gpt-6.2-sol", "openai_sol", "claude_sonnet", "anthropic"):
+            with self.assertRaisesRegex(ProviderError, "kostenpflichtiges"):
+                complete_text(key, system_prompt="Deutsch", user_content="Frage")
+
+    def test_gemini_parses_text_without_exposing_other_payload(self):
+        result = {
+            "candidates": [{"content": {"parts": [
+                {"text": "Antwort von Gemini"},
+            ]}}],
+            "usageMetadata": {"promptTokenCount": 89, "candidatesTokenCount": 51},
+        }
+        self.assertEqual(_extract_gemini(result), ("Antwort von Gemini", 89, 51))
+
+    def test_openrouter_parses_chat_and_usage(self):
+        result = {
+            "choices": [{"message": {"content": "Antwort von Free Router"}}],
+            "usage": {"prompt_tokens": 120, "completion_tokens": 42},
+        }
+        self.assertEqual(_extract_openrouter(result), ("Antwort von Free Router", 120, 42))
+
+    def test_google_request_has_no_paid_tools_and_only_free_model(self):
+        with patch.dict(os.environ, {
+            "GEMINI_API_KEY": "fake-secret",
+            "GEMINI_FREE_TIER_CONFIRMED": "true",
+        }), patch("app.services.ai_providers._http_post") as post:
+            post.return_value = {
+                "candidates": [{"content": {"parts": [{"text": "Testantwort"}]}}],
+                "usageMetadata": {"promptTokenCount": 80, "candidatesTokenCount": 40},
+            }
+            response = complete_text(
+                "gemini_lite",
+                system_prompt="Du antwortest auf Deutsch.",
+                user_content="Fasse meine Testaufgaben zusammen.",
+            )
+            self.assertEqual(response.text, "Testantwort")
+            self.assertIsNone(response.estimated_usd)
+            url, headers, body = post.call_args.args
+            self.assertEqual(
+                url,
+                "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent",
+            )
+            self.assertEqual(headers["x-goog-api-key"], "fake-secret")
+            self.assertNotIn("tools", body)
+            self.assertNotIn("cachedContent", body)
+
+    def test_openrouter_request_is_strictly_free_not_autorouter(self):
+        with patch.dict(os.environ, {"OPENROUTER_API_KEY": "fake-secret"}), \
              patch("app.services.ai_providers._http_post") as post:
             post.return_value = {
-                "output": [{"type": "message", "content": [
-                    {"type": "output_text", "text": "Antwort via Sol"},
-                ]}],
-                "usage": {"input_tokens": 150, "output_tokens": 250},
+                "choices": [{"message": {"content": "Kostenloser Test"}}],
+                "usage": {"prompt_tokens": 62, "completion_tokens": 29},
             }
-            result = complete_text(
-                "openai_sol", system_prompt="Deutsch", user_content="Vergleichen",
+            response = complete_text(
+                "openrouter_free",
+                system_prompt="Antworte auf Deutsch.",
+                user_content="Teste die Modellantwort.",
             )
-            self.assertEqual(result.text, "Antwort via Sol")
-            args = post.call_args.args
-            self.assertEqual(args[0], "https://api.openai.com/v1/responses")
-            self.assertEqual(args[2]["model"], "gpt-6.2-sol")
-            self.assertFalse(args[2]["store"])
-            self.assertEqual(result.input_tokens, 150)
-            self.assertGreater(result.estimated_usd, 0)
+            self.assertEqual(response.text, "Kostenloser Test")
+            self.assertIsNone(response.estimated_usd)
+            url, _, body = post.call_args.args
+            self.assertEqual(url, "https://openrouter.ai/api/v1/chat/completions")
+            self.assertEqual(body["model"], "openrouter/free")
+            self.assertNotIn("plugins", body)
 
-    def test_claude_adapter_never_sends_disallowed_temperature(self):
-        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "fake-secret"}), \
-             patch("app.services.ai_providers._http_post") as post:
-            post.return_value = {
-                "content": [{"type": "text", "text": "Antwort via Sonnet"}],
-                "usage": {"input_tokens": 120, "output_tokens": 110},
-            }
-            result = complete_text(
-                "claude_sonnet", system_prompt="Deutsch", user_content="Test",
-            )
-            self.assertEqual(result.text, "Antwort via Sonnet")
-            args = post.call_args.args
-            self.assertEqual(args[0], "https://api.anthropic.com/v1/messages")
-            self.assertEqual(args[2]["model"], "claude-sonnet-5-5")
-            self.assertNotIn("temperature", args[2])
-
-    def test_no_output_never_counts_as_success(self):
-        with patch.dict(os.environ, {"OPENAI_API_KEY": "fake-secret"}), \
-             patch("app.services.ai_providers._http_post", return_value={"output": [], "usage": {}}):
+    def test_empty_remote_response_not_accepted(self):
+        with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test"}), \
+             patch("app.services.ai_providers._http_post", return_value={"choices": [], "usage": {}}):
             with self.assertRaisesRegex(ProviderError, "keine nutzbare Antwort"):
-                complete_text("openai_luna", system_prompt="Deutsch", user_content="Test")
+                complete_text("openrouter_free", system_prompt="Deutsch", user_content="Test")
 
-    def test_unknown_usage_cost_remains_unknown(self):
-        self.assertIsNone(estimate_cost(MODELS["groq"], None, 200))
+    def test_groq_alternative_is_fixed_not_from_env(self):
+        with patch.dict(os.environ, {"GROQ_API_KEY": "test", "AI_MODEL": "paid-custom-model"}), \
+             patch("app.services.ai_providers.Groq") as client:
+            client.return_value.chat.completions.create.return_value.choices[0].message.content = "Qwen ist bereit"
+            client.return_value.chat.completions.create.return_value.usage = None
+            result = complete_text(
+                "groq_qwen", system_prompt="Deutsch", user_content="Ein Beispiel",
+            )
+            self.assertEqual(result.text, "Qwen ist bereit")
+            kwargs = client.return_value.chat.completions.create.call_args.kwargs
+            self.assertEqual(kwargs["model"], "qwen/qwen3.8-27b")
+
+    def test_no_rate_price_estimate_for_free_accounts(self):
+        for key in MODELS:
+            self.assertTrue(MODELS[key].free_note)
+        self.assertIsNone(fake_reply("groq").estimated_usd)
 
 
-class AIUserSettingTests(unittest.TestCase):
+class PersonalModelSettingsTests(unittest.TestCase):
     def setUp(self):
         self.engine = create_engine("sqlite+pysqlite:///:memory:")
         Base.metadata.create_all(self.engine)
         self.db = Session(self.engine)
-        self.user = User(username="max", password_hash="x", is_active=True)
-        self.other = User(username="other", password_hash="x", is_active=True)
+        self.user = User(username="test-user", password_hash="unused", is_active=True)
+        self.other = User(username="other-user", password_hash="unused", is_active=True)
         self.db.add_all([self.user, self.other])
         self.db.commit()
         self.keys = patch.dict(os.environ, {
-            "GROQ_API_KEY": "test",
-            "OPENAI_API_KEY": "test",
-            "ANTHROPIC_API_KEY": "test",
+            "GROQ_API_KEY": "unit-test",
+            "GEMINI_API_KEY": "unit-test",
+            "GEMINI_FREE_TIER_CONFIRMED": "true",
+            "OPENROUTER_API_KEY": "unit-test",
         })
         self.keys.start()
 
@@ -157,77 +191,85 @@ class AIUserSettingTests(unittest.TestCase):
         self.db.close()
         self.engine.dispose()
 
-    def test_model_setting_is_private(self):
+    def test_per_user_model_selection(self):
         self.assertEqual(get_selected_model(self.db, self.user.id), "groq")
-        changed = select_model(ModelUpdate(model_key="openai_sol"), self.db, self.user)
-        self.assertEqual(changed["selected"], "openai_sol")
+        changed = select_model(ModelUpdate(model_key="gemini_lite"), self.db, self.user)
+        self.assertEqual(changed["selected"], "gemini_lite")
         self.assertEqual(get_selected_model(self.db, self.other.id), "groq")
 
-    def test_unavailable_model_is_rejected(self):
-        with patch.dict(os.environ, {"OPENAI_API_KEY": ""}):
+    def test_unavailable_model_rejected_without_setting_change(self):
+        with patch.dict(os.environ, {"GEMINI_FREE_TIER_CONFIRMED": ""}):
             with self.assertRaises(HTTPException) as ctx:
-                select_model(ModelUpdate(model_key="openai_sol"), self.db, self.user)
+                select_model(ModelUpdate(model_key="gemini_lite"), self.db, self.user)
             self.assertEqual(ctx.exception.status_code, 409)
             self.assertEqual(get_selected_model(self.db, self.user.id), "groq")
 
-    def test_model_config_never_reveals_secrets(self):
-        value = config(self.db, self.user)
-        self.assertIn("selected", value)
-        self.assertNotIn("test", str(value))
+    def test_config_contains_no_secret(self):
+        values = config(self.db, self.user)
+        self.assertNotIn("unit-test", str(values))
+        self.assertTrue(all(x["free_only"] for x in values["models"]))
 
-    def test_compare_two_models_does_not_change_preference(self):
+    def test_two_model_compare_is_safe_and_keeps_model_preference(self):
         with patch("app.routes.ai_models.complete_text", side_effect=lambda key, **kw: fake_reply(key)) as call:
             result = compare_models(CompareRequest(
-                model_a="groq", model_b="openai_sol",
-                prompt="Vergleiche diese harmlose Testfrage für meinen Alltag.",
+                model_a="groq", model_b="openrouter_free",
+                prompt="Vergleiche eine persönliche Aufgabe ohne echte Daten.",
             ), self.db, self.user)
             self.assertEqual(call.call_count, 2)
-        self.assertEqual(len(result["results"]), 2)
-        self.assertTrue(all(r["success"] for r in result["results"]))
+        self.assertEqual([x["success"] for x in result["results"]], [True, True])
         self.assertFalse(result["selection_changed"])
         self.assertFalse(result["prompt_is_stored"])
         self.assertEqual(get_selected_model(self.db, self.user.id), "groq")
-        self.assertEqual(len(self.db.scalars(select(AIRequestMetric)).all()), 2)
-        self.assertEqual(usage(self.db, self.user)["models"][0]["requests"], 1)
+        records = self.db.scalars(select(AIRequestMetric)).all()
+        self.assertEqual(len(records), 2)
+        self.assertTrue(all(x.estimated_microusd is None for x in records))
 
-    def test_limit_comparisons_after_ten_attempts(self):
+    def test_comparison_quota_five_per_day(self):
         with patch("app.routes.ai_models.complete_text", side_effect=lambda key, **kw: fake_reply(key)):
-            for i in range(5):
+            for _ in range(5):
                 compare_models(CompareRequest(
-                    model_a="groq", model_b="openai_luna",
-                    prompt="Ein sinnvoller Vergleich für meinen kleinen Assistenten.",
+                    model_a="groq", model_b="gemini_lite",
+                    prompt="Zeige bitte eine hilfreiche Aufgabenantwort für den Vergleich.",
                 ), self.db, self.user)
         with self.assertRaises(HTTPException) as ctx:
             compare_models(CompareRequest(
-                model_a="groq", model_b="openai_luna",
-                prompt="Eine weitere harmlose Testfrage für den Assistenten.",
+                model_a="groq", model_b="gemini_lite",
+                prompt="Noch ein Vergleich mit derselben neutralen Testfrage.",
             ), self.db, self.user)
         self.assertEqual(ctx.exception.status_code, 429)
 
-    def test_compare_partial_failure_is_transparent(self):
-        def response(key, **kwargs):
-            if key == "openai_sol":
-                raise ProviderError("Modell ist gerade nicht erreichbar.")
+    def test_partial_failure_displays_error_not_paid_fallback(self):
+        def respond(key, **kwargs):
+            if key == "openrouter_free":
+                raise ProviderError("Gratis-Limit erreicht.")
             return fake_reply(key)
-        with patch("app.routes.ai_models.complete_text", side_effect=response):
+        with patch("app.routes.ai_models.complete_text", side_effect=respond):
             result = compare_models(CompareRequest(
-                model_a="groq", model_b="openai_sol",
-                prompt="Welche Antwort ist ausführlicher und konkreter?",
+                model_a="groq", model_b="openrouter_free",
+                prompt="Erstelle eine kurze Liste nützlicher Tagesaktionen.",
             ), self.db, self.user)
         self.assertTrue(result["results"][0]["success"])
         self.assertFalse(result["results"][1]["success"])
-        self.assertIn("nicht erreichbar", result["results"][1]["error"])
-        self.assertEqual(usage(self.db, self.user)["models"][0]["requests"], 1)
+        self.assertIn("Gratis-Limit", result["results"][1]["error"])
 
-    def test_identical_models_rejected_without_api_calls(self):
-        with patch("app.routes.ai_models.complete_text") as call:
+    def test_same_model_rejected_without_network_call(self):
+        with patch("app.routes.ai_models.complete_text") as network:
             with self.assertRaises(HTTPException) as ctx:
                 compare_models(CompareRequest(
                     model_a="groq", model_b="groq",
-                    prompt="Eine neutrale Frage für einen Vergleich.",
+                    prompt="Die Testfrage hat genug Länge für einen Vergleich.",
                 ), self.db, self.user)
             self.assertEqual(ctx.exception.status_code, 422)
-            call.assert_not_called()
+            network.assert_not_called()
+
+    def test_usage_is_private(self):
+        with patch("app.routes.ai_models.complete_text", side_effect=lambda key, **kw: fake_reply(key)):
+            compare_models(CompareRequest(
+                model_a="groq", model_b="gemini_lite",
+                prompt="Welche Schritte kann man am Morgen sinnvoll planen?",
+            ), self.db, self.user)
+        self.assertEqual(len(usage(self.db, self.user)["models"]), 2)
+        self.assertEqual(usage(self.db, self.other)["models"], [])
 
 
 if __name__ == "__main__":
