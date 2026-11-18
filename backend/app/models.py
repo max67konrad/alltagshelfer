@@ -139,6 +139,43 @@ class EditorialNewsState(Base):
     )
 
 
+class AIUserSetting(Base):
+    """An explicit model choice, private to one Alltagshelfer account."""
+
+    __tablename__ = "ai_user_settings"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    model_key: Mapped[str] = mapped_column(
+        String(40), nullable=False, default="groq", server_default="groq"
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+
+class AIRequestMetric(Base):
+    """Privacy-preserving usage metadata, no prompts, replies or API credentials."""
+
+    __tablename__ = "ai_request_metrics"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    model_key: Mapped[str] = mapped_column(String(40), nullable=False)
+    request_kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    estimated_microusd: Mapped[int | None] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
 class AuthSession(Base):
     __tablename__ = "auth_sessions"
 
