@@ -10,6 +10,7 @@ import './visual-v0161.css'
 import './calendar-v017.css'
 import './morning-v017.css'
 import './morning-v018.css'
+import './news-v019.css'
 import RequireAuth from './auth/RequireAuth'
 import AppShell from './layout/AppShell'
 import LoginPage from './pages/LoginPage'
@@ -24,6 +25,7 @@ const DailyRemindersPage = lazy(() => import('./pages/DailyRemindersPage'))
 const DailyNotesPage = lazy(() => import('./pages/DailyNotesPage'))
 const DailyHomelabPage = lazy(() => import('./pages/DailyHomelabPage'))
 const DailySettingsPage = lazy(() => import('./pages/DailySettingsPage'))
+const DailyNewsPage = lazy(() => import('./pages/DailyNewsPage'))
 
 export default function App() {
   return <Routes>
@@ -38,6 +40,7 @@ export default function App() {
         <Route path="notes" element={<Suspense fallback={<div className="ah-loading" role="status">Bereich wird geladen …</div>}><DailyNotesPage /></Suspense>} />
         <Route path="homelab" element={<Suspense fallback={<div className="ah-loading" role="status">Bereich wird geladen …</div>}><DailyHomelabPage /></Suspense>} />
         <Route path="homelab/setup" element={<Navigate to="/homelab" replace />} />
+        <Route path="news" element={<Suspense fallback={<div className="ah-loading" role="status">Nachrichten werden geladen …</div>}><DailyNewsPage /></Suspense>} />
         <Route path="settings" element={<Suspense fallback={<div className="ah-loading" role="status">Bereich wird geladen …</div>}><DailySettingsPage /></Suspense>} />
       </Route>
     </Route>
