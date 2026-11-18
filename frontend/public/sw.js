@@ -1,5 +1,5 @@
 /* Alltagshelfer PWA: only immutable assets are cached; NEVER cache /api or user data. */
-const VERSION = 'alltagshelfer-assets-v0.17.0';
+const VERSION = 'alltagshelfer-assets-v0.17.1';
 self.addEventListener('install', event => { event.waitUntil(self.skipWaiting()); });
 self.addEventListener('activate', event => {
   event.waitUntil((async()=>{
@@ -31,7 +31,7 @@ self.addEventListener('push', event => {
   try {if(event.data)data=Object.assign(data,event.data.json());} catch{}
   const target=typeof data.url==='string'&&data.url.startsWith('/')&&!data.url.startsWith('//')?data.url:'/';
   event.waitUntil(self.registration.showNotification(String(data.title).slice(0,120),{
-    body:String(data.body).slice(0,500),icon:'/icons/icon-192.png',badge:'/icons/icon-192.png',tag:'ah-'+String(data.title).slice(0,80),data:{url:target}
+    body:String(data.body).slice(0,500),icon:'/icons/alltagshelfer-ah-192.png',badge:'/icons/alltagshelfer-ah-192.png',tag:'ah-'+String(data.title).slice(0,80),data:{url:target}
   }));
 });
 self.addEventListener('notificationclick', event => {

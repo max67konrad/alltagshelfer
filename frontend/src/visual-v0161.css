@@ -18,7 +18,7 @@ html, body { background: var(--ah-bg); }
 .ah-sidebar { background: #0f1724; }
 .ah-header { background: rgba(15, 23, 36, .94); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
 .ah-brand-icon { background: none; border-radius: 10px; box-shadow: none; overflow: visible; }
-.ah-brand-icon svg { display: block; border-radius: 10px; }
+.ah-brand-icon img { display: block; border-radius: 10px; object-fit: cover; }
 .ah-brand { letter-spacing: -.035em; }
 .ah-navitem:hover { background: rgba(154, 174, 214, .09); }
 .ah-navitem.is-active { background: rgba(91, 111, 151, .21); box-shadow: inset 2px 0 #879ac7; }
@@ -62,7 +62,7 @@ html, body { background: var(--ah-bg); }
 .auth-ambient { display: none; }
 .auth-card { background: #172132; border-color: #36465f; box-shadow: 0 24px 60px #0007; }
 .auth-brand-lockup { gap: 18px; }
-.auth-brand-lockup > svg { flex: none; }
+.auth-brand-lockup > img { flex: none; border-radius: 14px; object-fit: cover; }
 .auth-brand-lockup h1 { margin-top: 6px; }
 .auth-input-wrap { background: #101927; border-color: #445671; }
 .auth-input-wrap:focus-within { border-color: #8298c8; box-shadow: 0 0 0 3px #8298c820; }
@@ -72,10 +72,10 @@ html, body { background: var(--ah-bg); }
   .ah-header { background: rgba(15, 23, 36, .97); }
   .ah-bottom-tabs { background: rgba(15, 23, 36, .98); border-color: rgba(167, 183, 207, .16); }
   .ah-tab.is-active { color: #cad6f0; background: rgba(103, 130, 180, .17); }
-  .ah-header-logo .ah-brand-icon svg { width: 32px; height: 32px; }
+  .ah-header-logo .ah-brand-icon img { width: 32px; height: 32px; }
 }
 @media (max-width: 560px) {
-  .auth-brand-lockup > svg { width: 56px; height: 56px; }
+  .auth-brand-lockup > img { width: 56px; height: 56px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ah-stat, .ah-navitem { transition: none; }
