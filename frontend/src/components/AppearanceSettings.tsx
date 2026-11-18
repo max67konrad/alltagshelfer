@@ -24,7 +24,7 @@ export default function AppearanceSettings() {
         <h2 id="ah22-appearance-heading">Dein Alltagshelfer</h2></div>
       <Icon name="sparkle" size={22} />
     </div>
-    <p className="ah-muted">Wähle deinen Look. Die Einstellungen gelten nur auf diesem Gerät, werden sofort übernommen und benötigen keine Verbindung zum Server.</p>
+    <p className="ah-muted">Wähle deinen Look und die Intensität der dynamischen Glasoberfläche. Alles gilt nur auf diesem Gerät und benötigt keine Verbindung zum Server.</p>
     <fieldset className="ah22-appearance-fieldset">
       <legend>Farbschema</legend>
       <div className="ah22-theme-choices">
@@ -41,14 +41,23 @@ export default function AppearanceSettings() {
         </label>)}
       </div>
     </fieldset>
-    <label className="ah-setting-line ah22-glass-toggle">
-      <span><b>Glaseffekte reduzieren</b>
-        <small>Weniger Transparenz und Unschärfe – besonders angenehm auf älteren Geräten.</small>
-      </span>
-      <input type="checkbox"
-        checked={preferences.glass === 'reduced'}
-        onChange={event => update({ ...preferences, glass: event.target.checked ? 'reduced' : 'balanced' })}/>
-    </label>
-    <p className="ah-hint">Bei aktivierter Einstellung „Bewegung reduzieren“ auf deinem Gerät verzichtet die App auf zusätzliche Animationen. Bei fehlender Browser-Unterstützung bleiben alle Flächen lesbar.</p>
+    <fieldset className="ah-liquid-quality-controls">
+      <legend>Glasqualität</legend>
+      <div className="ah-liquid-quality-options" role="group" aria-label="Qualität der Glaseffekte">
+        {([
+          ['immersive', 'Immersiv', '60 FPS · WebGL und Lichtbrechung'],
+          ['balanced', 'Ausgewogen', '30 FPS · weniger GPU-Last'],
+          ['reduced', 'Reduziert', 'Ohne animierte Glasflächen'],
+        ] as const).map(([value, label, description]) => <label key={value}
+          className={'ah-liquid-quality-option' + (preferences.glass === value ? ' is-selected' : '')}>
+          <input type="radio" name="alltagshelfer-liquid-quality" value={value}
+            checked={preferences.glass === value}
+            onChange={() => update({ ...preferences, glass: value })}/>
+          <span className="ah-liquid-quality-indicator" aria-hidden="true"/>
+          <span><b>{label}</b><small>{description}</small></span>
+        </label>)}
+      </div>
+    </fieldset>
+    <p className="ah-hint">Im immersiven Modus zeichnet deine GPU den Hintergrund in Echtzeit. Bei „Bewegung reduzieren“ wird die Animation automatisch angehalten. Text und Bedienelemente bleiben auch ohne WebGL nutzbar.</p>
   </section>
 }
