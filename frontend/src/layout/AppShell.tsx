@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import CommandPalette from '../components/CommandPalette'
 import BrandMark from '../ui/BrandMark'
@@ -8,6 +8,9 @@ import QuickCapture from '../components/QuickCapture'
 import type { CaptureMode } from '../components/QuickCapture'
 import Icon from '../ui/Icon'
 import type { IconName } from '../ui/Icon'
+import LiquidDock from '../ui/liquid/LiquidDock'
+import LiquidPageMotion from '../ui/liquid/LiquidPageMotion'
+import { useLiquidPointer } from '../ui/liquid/useLiquidPointer'
 
 const tabs: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/', label: 'Heute', icon: 'dashboard', end: true },
@@ -31,7 +34,6 @@ export default function AppShell() {
   const [message, setMessage] = useState('')
   const [online, setOnline] = useState(navigator.onLine)
   const [commandOpen, setCommandOpen] = useState(false)
-  const [dockCompact, setDockCompact] = useState(false)
   const [captureText, setCaptureText] = useState('')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try { return localStorage.getItem('alltagshelfer.sidebar-collapsed.v1') === 'true' }
@@ -39,7 +41,7 @@ export default function AppShell() {
   })
   const closeCommand = useCallback(() => setCommandOpen(false), [])
   const currentPage = [...tabs, ...extras].find(item => item.to === location.pathname)?.label || 'Heute'
-  const activeTabIndex = tabs.findIndex(item => item.to === location.pathname)
+  const headerGlass = useLiquidPointer<HTMLElement>()
   const captureParam = params.get('capture')
   const captureMode: CaptureMode | null = captureParam === 'task' || captureParam === 'reminder' || captureParam === 'note' ? captureParam : null
 
@@ -68,25 +70,6 @@ export default function AppShell() {
     window.addEventListener('keydown', handleShortcut)
     return () => window.removeEventListener('keydown', handleShortcut)
   }, [])
-  // iOS-style toolbar: reduce visual weight while scrolling down; expand on return.
-  // Passive listener, a small movement threshold and one state change per direction.
-  // No scroll animation, timers, network traffic or motion sensors.
-  useEffect(() => {
-    let previousY = window.scrollY
-    const handleScroll = () => {
-      const currentY = window.scrollY
-      const delta = currentY - previousY
-      previousY = currentY
-      if (currentY < 60) {
-        setDockCompact(false)
-      } else if (Math.abs(delta) > 9) {
-        setDockCompact(delta > 0)
-      }
-    }
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
-  useEffect(() => { setDockCompact(false) }, [location.pathname])
   const closeCapture = useCallback(() => setParams(current => {
     const next = new URLSearchParams(current)
     next.delete('capture')
@@ -109,8 +92,8 @@ export default function AppShell() {
     })
   }
   async function logout() { await logoutUser(); navigate('/login', { replace: true }) }
-  return <div className={`ah-shell${sidebarCollapsed ? " ah-shell-collapsed" : ""}`}>
-    <aside className="ah-sidebar">
+  return <div className={`ah-shell ah-liquid-shell${sidebarCollapsed ? " ah-shell-collapsed" : ""}`}>
+    <aside className="ah-sidebar ah-liquid-rail">
       <NavLink to="/" className="ah-brand" aria-label="Alltagshelfer Startseite">
         <span className="ah-brand-icon"><BrandMark size={40} /></span>
         <span className="ah-brand-text"><b>alltagshelfer</b><small>DEIN PERSÖNLICHER ASSISTENT</small></span>
@@ -129,7 +112,7 @@ export default function AppShell() {
       </div>
     </aside>
     <div className="ah-workspace">
-      <header className="ah-header">
+      <header className="ah-header ah-liquid-topbar ah-liquid-surface" {...headerGlass}>
         <div className="ah-header-left">
           <button type="button" className="ah-icon-btn ah-sidebar-toggle"
             title={sidebarCollapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
@@ -153,11 +136,8 @@ export default function AppShell() {
       </header>
       {!online && <div className="ah-connectivity" role="status"><Icon name="activity" size={17}/> Keine Netzwerkverbindung. Bei Zugriff von unterwegs WireGuard prüfen.</div>}
       {message && <div className="ah-toast" role="status"><Icon name="shield" size={17}/>{message}</div>}
-      <main className="ah-main"><Outlet /></main>
-      <nav className={`ah-bottom-tabs ah-liquid-dock${dockCompact ? ' ah-dock-compact' : ''}`} aria-label="Schnellnavigation">
-        {activeTabIndex >= 0 && <span className="ah-dock-lens" aria-hidden="true" style={{ transform: `translateX(${activeTabIndex * 100}%)` }} />}
-        {tabs.map(item => <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `ah-tab${isActive ? ' is-active' : ''}`}><Icon name={item.icon} size={21}/><span>{item.label}</span></NavLink>)}
-      </nav>
+      <LiquidPageMotion />
+      <LiquidDock main={tabs} secondary={extras} />
     </div>
     {captureMode && <QuickCapture initialMode={captureMode} initialText={captureText} onClose={closeCapture} onCreated={msg => { closeCapture(); setMessage(msg) }}/>}
     {commandOpen && <CommandPalette onClose={closeCommand} onCapture={openCapture} onCaptureText={captureSentence} />}
