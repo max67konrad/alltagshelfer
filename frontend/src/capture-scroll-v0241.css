@@ -1,0 +1,136 @@
+/* v0.24.1 — Fix iOS voice capture overflow.
+   The auth shell deliberately disables document scrolling. This modal is
+   portalled into <body> and owns an independent scrollable content region.
+   Primary save/cancel buttons never leave the visual viewport. */
+
+.ah-capture-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 350;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+html[data-ah-theme] .ah-capture-panel.ah-liquid-panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  width: min(530px, calc(100vw - 32px));
+  max-height: calc(100dvh - 28px);
+  overflow: hidden;
+  padding: 20px 18px 0;
+  touch-action: auto;
+}
+.ah-capture-panel .ah-capture-heading,
+.ah-capture-panel .ah-capture-grabber {
+  flex: none;
+}
+.ah-capture-panel .ah-capture-form {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  margin-top: 12px;
+  gap: 0;
+}
+.ah-capture-panel .ah-capture-scroll {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  gap: 11px;
+  padding: 2px 3px 22px;
+  scrollbar-width: thin;
+}
+.ah-capture-panel .ah-capture-scroll:focus-visible {
+  outline: 2px solid var(--ah-accent);
+  outline-offset: -2px;
+}
+.ah-capture-panel .ah-capture-actions {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  width: 100%;
+  margin: 0;
+  padding: 12px 0 17px;
+  border-top: 1px solid var(--liquid-panel-border);
+  background: var(--liquid-panel-solid);
+}
+.ah-capture-panel .ah24-voice-input {
+  margin: 7px 0 2px;
+}
+.ah-capture-panel .ah24-voice-privacy {
+  font-size: 11px;
+}
+@media (max-width: 760px) {
+  .ah-capture-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+  html[data-ah-theme] .ah-capture-panel.ah-liquid-panel {
+    width: 100%;
+    height: min(840px, calc(100dvh - env(safe-area-inset-top, 0px) - 10px));
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 10px);
+    padding: 14px 16px 0;
+    border-radius: 30px 30px 0 0;
+    border-bottom: 0;
+  }
+  .ah-capture-panel .ah-capture-form {
+    flex: 1 1 0%;
+    margin-top: 8px;
+  }
+  .ah-capture-panel .ah-capture-scroll {
+    padding: 1px 1px 22px;
+    scrollbar-width: none;
+  }
+  .ah-capture-panel .ah-capture-actions {
+    gap: 8px;
+    padding: 11px 0 calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .ah-capture-panel .ah-capture-actions > button {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+    font-size: 12px;
+  }
+  /* Keep the optional audio-file fallback, but don't let its explanation
+     consume a quarter of the screen before the user reaches the fields. */
+  .ah-capture-panel .ah24-voice-privacy {
+    margin-top: 5px;
+    font-size: 10px;
+  }
+}
+@media (max-width: 350px) {
+  .ah-capture-panel .ah-capture-actions > button {
+    font-size: 11px;
+    padding-inline: 5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ah-capture-panel { scroll-behavior: auto; }
+}
+
+.ah24-voice-alternative { font-size: 11px; color: var(--ah-muted); }
+.ah24-voice-alternative summary {
+  cursor: pointer;
+  list-style-position: inside;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--liquid-panel-border);
+}
+.ah24-voice-alternative .ah24-voice-file { margin: 8px 0 2px; }
