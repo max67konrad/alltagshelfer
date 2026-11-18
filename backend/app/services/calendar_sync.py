@@ -421,6 +421,21 @@ def sync_integration(db: Session, integration: CalendarIntegration) -> SyncResul
                     seen_keys.add(key)
                     seen_count += 1
                     event = db.scalar(select(CalendarEvent).where(CalendarEvent.external_id == key))
+                    if event is None and parsed["editable"] and parsed["recurrence_id"] is None:
+                        # A non-recurring imported event can be moved in time via
+                        # Alltagshelfer or iPhone. Its old key contained DTSTART;
+                        # retain the existing DB row (and ID) by its stable UID.
+                        matches = db.scalars(
+                            select(CalendarEvent).where(
+                                CalendarEvent.integration_id == integration.id,
+                                CalendarEvent.external_calendar_id == local_calendar.id,
+                                CalendarEvent.external_uid == parsed["uid"],
+                                CalendarEvent.external_recurrence_id.is_(None),
+                            ).limit(2)
+                        ).all()
+                        if len(matches) == 1:
+                            event = matches[0]
+                            event.external_id = key
                     if event is None:
                         event = CalendarEvent(
                             title=parsed["title"],
