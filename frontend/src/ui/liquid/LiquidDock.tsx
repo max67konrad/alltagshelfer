@@ -207,6 +207,7 @@ export default function LiquidDock({ main, secondary }: Props) {
       onTouchStart={onDockTouchStart} onTouchMove={onDockTouchMove}
       onTouchEnd={onDockTouchEnd}
       onTouchCancel={() => { touchStart.current = null }}>
+      <span className="ah-dock-material" aria-hidden="true" />
       <span className="ah-dock-lens" ref={lensRef} aria-hidden="true"/>
       {primary.map(tab => <NavLink key={tab.to} to={tab.to} end={tab.end} data-liquid-tab data-liquid-to={tab.to}
         className={({ isActive }) => 'ah-liquid-tab' + (isActive ? ' is-active' : '')}
