@@ -27,6 +27,7 @@ def upgrade() -> None:
         sa.Column("user_id", sa.Integer(), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
         sa.Column("model_key", sa.String(40), nullable=False),
         sa.Column("request_kind", sa.String(16), nullable=False),
+        sa.Column("success", sa.Boolean(), nullable=False, server_default=sa.text("true")),
         sa.Column("duration_ms", sa.Integer(), nullable=False),
         sa.Column("input_tokens", sa.Integer(), nullable=True),
         sa.Column("output_tokens", sa.Integer(), nullable=True),
