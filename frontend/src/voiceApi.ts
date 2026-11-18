@@ -1,4 +1,4 @@
-import { audioExtension, audioUploadError, VOICE_MAX_BYTES } from './voiceFormats'
+import { audioUploadError, voiceUploadFilename, VOICE_MAX_BYTES } from './voiceFormats'
 
 /** The microphone audio is uploaded exactly once after a deliberate stop.
  * No prompt or API key is sent from the browser. The existing logged-in
@@ -8,7 +8,7 @@ export async function transcribeAudio(file: Blob, signal?: AbortSignal): Promise
   if (!file.size) throw new Error('Die Aufnahme ist leer. Bitte sprich etwas länger.')
   if (file.size > VOICE_MAX_BYTES) throw new Error('Die Audiodatei ist zu groß (maximal 20 MB).')
   const form = new FormData()
-  form.append('file', file, 'alltagshelfer-sprache.' + audioExtension(file.type))
+  form.append('file', file, voiceUploadFilename(file))
   let response: Response
   try {
     response = await fetch('/api/audio/transcribe', {
