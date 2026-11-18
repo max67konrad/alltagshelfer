@@ -1,0 +1,71 @@
+import os
+
+import httpx
+
+
+class TranscriptionError(RuntimeError):
+    pass
+
+
+def transcribe_audio(
+    data: bytes,
+    filename: str,
+    content_type: str,
+) -> str:
+    api_key = os.getenv(
+        "GROQ_API_KEY",
+        "",
+    )
+
+    if not api_key:
+        raise TranscriptionError(
+            "GROQ_API_KEY is not configured"
+        )
+
+    model = os.getenv(
+        "AUDIO_MODEL",
+        "whisper-large-v3-turbo",
+    )
+
+    try:
+        with httpx.Client(
+            timeout=90.0,
+        ) as client:
+            response = client.post(
+                "https://api.groq.com/openai/v1/audio/transcriptions",
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                },
+                data={
+                    "model": model,
+                    "language": "de",
+                    "response_format": "json",
+                },
+                files={
+                    "file": (
+                        filename,
+                        data,
+                        content_type,
+                    )
+                },
+            )
+            response.raise_for_status()
+            payload = response.json()
+    except (
+        httpx.HTTPError,
+        ValueError,
+    ) as exc:
+        raise TranscriptionError(
+            "Audio transcription failed"
+        ) from exc
+
+    text = str(
+        payload.get("text") or ""
+    ).strip()
+
+    if not text:
+        raise TranscriptionError(
+            "Transcription returned no text"
+        )
+
+    return text

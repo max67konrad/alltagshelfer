@@ -1,0 +1,70 @@
+{
+  "id": "/",
+  "name": "Alltagshelfer",
+  "short_name": "Alltagshelfer",
+  "description": "Dein persönlicher Alltagsassistent mit Kalender, Aufgaben, Erinnerungen und Homelab",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone"
+  ],
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "lang": "de-DE",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Aufgabe erfassen",
+      "short_name": "Aufgabe",
+      "description": "Neue persönliche Aufgabe hinzufügen",
+      "url": "/?capture=task",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Erinnerung erfassen",
+      "short_name": "Erinnerung",
+      "description": "Neue Erinnerung eintragen",
+      "url": "/?capture=reminder",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Notiz erfassen",
+      "short_name": "Notiz",
+      "description": "Neue persönliche Notiz anlegen",
+      "url": "/?capture=note",
+      "icons": [
+        {
+          "src": "/icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

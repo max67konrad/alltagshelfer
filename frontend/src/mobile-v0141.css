@@ -1,0 +1,68 @@
+/* v0.14.1: navigation remains reachable in iOS standalone mode. */
+.ah-assistant-v0141{height:calc(100dvh - 72px - 108px);min-height:390px;display:flex;flex-direction:column;animation:none}
+.ah-assistant-v0141 .ah-chat-panel{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;border-radius:17px}
+.ah-chat-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:65px;padding:0 2px 10px;flex:none}
+.ah-chat-heading{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.ah-chat-heading-icon{width:39px;height:39px;border-radius:13px;display:grid;place-items:center;flex:none;color:#d5d7ff;background:#6675dc2a}
+.ah-chat-heading>div{min-width:0;flex:1}.ah-chat-label{display:block;color:#9da9d0;letter-spacing:.15em;font-size:9px;font-weight:800}
+.ah-chat-heading h1{font-size:19px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:5px 0 0;letter-spacing:-.025em}
+.ah-chat-toolbar-actions{display:flex;align-items:center;gap:7px}
+.ah-history-button{min-height:39px;padding:9px 12px;display:flex;align-items:center;gap:8px;border:1px solid #5664817c;border-radius:11px;background:#27324b66;color:#d4defc;font-size:12px;font-weight:700}
+.ah-assistant-v0141 .ah-chat-log{flex:1;min-height:0;overscroll-behavior:contain;scrollbar-width:thin}
+.ah-assistant-v0141 .ah-chat-welcome{padding:12px 4px;margin:auto;max-width:540px}
+.ah-assistant-v0141 .ah-chat-welcome h2{font-size:20px}
+.ah-assistant-v0141 .ah-chat-disclaimer{padding:3px 9px 8px;font-size:10px}
+.ah-assistant-v0141 .ah-chat-form{flex:none}
+.ah-assistant-v0141 .ah-chat-form textarea{min-width:0;max-height:130px}
+.ah-assistant-v0141 .ah-chat-error{margin:6px 12px}
+.ah-pending{opacity:.72}
+.ah-chat-history-overlay{position:fixed;inset:0;z-index:100;background:#020613bc;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);display:flex;justify-content:flex-end}
+.ah-chat-history{width:min(410px,94vw);height:100dvh;overflow-y:auto;background:#141d2e;border-left:1px solid #5561808a;padding:calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 20px);box-shadow:-18px 0 48px #0008}
+.ah-history-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px}.ah-history-heading h2{margin:0;font-size:22px}
+.ah-history-new{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;color:#fff;border-radius:12px;background:linear-gradient(110deg,#6878e9,#8e77e5);font-weight:750;margin-bottom:17px}
+.ah-history-list{display:flex;flex-direction:column;gap:8px}
+.ah-history-item{display:flex;align-items:center;gap:5px;border:1px solid #3a4865;border-radius:13px;background:#202b41;min-height:63px;padding:7px}
+.ah-history-item.is-active{border-color:#8698e2;background:#2b3658}
+.ah-history-open{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:5px;background:transparent;border:0;color:#eef2ff;text-align:left;padding:8px;cursor:pointer}
+.ah-history-open b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.ah-history-open small{color:#9dacca;font-size:10px}
+.ah-history-tool{width:31px;height:34px;border:0;background:#ffffff08;color:#aab6d4;border-radius:9px;display:grid;place-items:center;flex:none}
+.ah-calendar-connections{margin-bottom:17px}
+.ah-calendar-connections .ah-section-heading{margin-bottom:7px}
+.ah-calendar-connection{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid #ffffff15}
+.ah-calendar-connection>div{flex:1;min-width:0}
+.ah-calendar-connection b{font-size:13px}.ah-calendar-connection small{display:block;font-size:11px;color:#9fb0d2;margin-top:4px;overflow-wrap:anywhere}
+.ah-calendar-connection .ah-calendar-sync-error{color:#ffb7b7}
+.ah-calendar-source-list{border-top:1px solid #ffffff20;margin-top:10px;padding-top:10px}.ah-calendar-source-list h3{font-size:14px}
+.ah-calendar-source{display:flex;gap:12px;align-items:center;border-top:1px solid #ffffff10;min-height:45px;font-size:13px;color:#e5ecff}
+.ah-calendar-source input{width:19px;height:19px;accent-color:#8a9cff}.ah-calendar-source span{display:block}.ah-calendar-source small{display:block;color:#98aacc;font-size:10px;margin-top:3px}
+.ah-reminder-snooze button:disabled,.ah-focus-later:disabled{opacity:.5;cursor:wait}
+@media (max-width:760px){
+  /* Fixed header instead of sticky: iOS standalone scrolling previously hid
+     the +/settings actions above the touchable visual viewport. */
+  .ah-header{position:fixed;top:env(safe-area-inset-top, 0px);left:0;right:0;height:62px;z-index:60;background:#0c1220ed;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);transform:translateZ(0)}
+  .ah-workspace{padding-top:calc(62px + env(safe-area-inset-top, 0px))}
+  .ah-header .ah-header-right{gap:9px}
+  .ah-header-add,.ah-header .ah-icon-btn{width:42px;height:42px;min-width:42px;touch-action:manipulation}
+  .ah-bottom-tabs{z-index:60}
+  .ah-connectivity{top:calc(62px + env(safe-area-inset-top, 0px))}
+  .ah-toast{top:calc(68px + env(safe-area-inset-top, 0px))}
+  .ah-main{padding-top:16px}
+  .ah-assistant-v0141{position:fixed;z-index:20;left:0;right:0;top:calc(62px + env(safe-area-inset-top, 0px));bottom:calc(68px + env(safe-area-inset-bottom, 0px));height:auto;min-height:0;padding:8px 10px 7px;background:#0a101c}
+  .ah-chat-toolbar{min-height:56px;padding:0 2px 8px}
+  .ah-chat-heading h1{font-size:16px}.ah-chat-heading-icon{width:34px;height:34px;border-radius:10px}
+  .ah-chat-toolbar-actions .ah-icon-btn{width:37px;height:37px;min-width:37px}
+  .ah-history-button{min-height:37px;padding:8px}
+  .ah-assistant-v0141 .ah-chat-panel{border-radius:13px}
+  .ah-assistant-v0141 .ah-chat-log{padding:13px;gap:13px}
+  .ah-assistant-v0141 .ah-chat-welcome p{font-size:12px}
+  .ah-assistant-v0141 .ah-chat-welcome .ah-chat-emblem{width:47px;height:47px;margin-bottom:12px}
+  .ah-assistant-v0141 .ah-chat-welcome h2{font-size:18px}
+  .ah-assistant-v0141 .ah-prompt-chips{margin-top:15px;gap:7px}
+  .ah-assistant-v0141 .ah-prompt-chips button{font-size:11px}
+  .ah-assistant-v0141 .ah-chat-form{padding:8px}
+  .ah-assistant-v0141 .ah-chat-disclaimer{font-size:9px}
+  .ah-message{max-width:95%}
+  .ah-calendar-connection{align-items:flex-start;flex-direction:column}
+  .ah-calendar-connection>.ah-secondary-action{align-self:flex-start}
+  .ah-chat-history-overlay{z-index:100}
+}

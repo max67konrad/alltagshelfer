@@ -1,0 +1,32 @@
+# Zugangsdaten
+.env
+.env.*
+**/.env
+**/.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Daten und Backups
+*.dump
+*.sqlite
+*.sqlite3
+*.sql
+*.bak
+*.tar
+*.tar.gz
+data/
+documents/
+secrets/
+uploads/
+backups/
+
+# Build-Dateien
+node_modules/
+dist/
+build/
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
