@@ -26,6 +26,8 @@ jobs:
       - name: Typecheck and build
         working-directory: frontend
         run: npm run build
+      - name: Verify iOS and PWA icons
+        run: node frontend/scripts/verify-pwa-icons.mjs
       - name: Test morning prioritization
         env:
           TZ: Europe/Berlin
