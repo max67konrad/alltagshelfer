@@ -53,7 +53,7 @@ export default function LoginPage() {
   return (
     <div className="auth-screen auth-screen-v011">
       
-      <form className="auth-card auth-card-v011" onSubmit={handleSubmit}>
+      <form className="auth-card auth-card-v011 ah-liquid-login-card" onSubmit={handleSubmit}>
         <div className="auth-brand-lockup">
           <BrandMark size={72} />
           <div>

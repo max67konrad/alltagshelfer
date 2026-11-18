@@ -13,11 +13,14 @@ import './morning-v018.css'
 import './news-v019.css'
 import './ai-v020.css'
 import './quick-capture-v021.css'
-import './glass-v022.css'
+// The previous experimental glass stylesheet is retained in git but not loaded.
+import './liquid-system-v0221.css'
 import RequireAuth from './auth/RequireAuth'
 import AppShell from './layout/AppShell'
 import LoginPage from './pages/LoginPage'
 import TodayPage from './pages/TodayPage'
+import LiquidBackdrop from './ui/liquid/LiquidBackdrop'
+import LiquidFilters from './ui/liquid/LiquidFilters'
 
 // Preserve the complete v0.12 UI code for future restoration; never import it
 // into the primary bundle and never fetch its endpoints by default.
@@ -31,7 +34,7 @@ const DailySettingsPage = lazy(() => import('./pages/DailySettingsPage'))
 const DailyNewsPage = lazy(() => import('./pages/DailyNewsPage'))
 
 export default function App() {
-  return <Routes>
+  return <div className="ah-liquid-app"><LiquidBackdrop/><LiquidFilters/><Routes>
     <Route path="/login" element={<LoginPage />} />
     <Route element={<RequireAuth />}>
       <Route element={<AppShell />}>
@@ -48,5 +51,5 @@ export default function App() {
       </Route>
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />
-  </Routes>
+  </Routes></div>
 }

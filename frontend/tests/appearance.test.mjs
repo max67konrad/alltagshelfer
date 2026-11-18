@@ -33,10 +33,15 @@ test('explicit selection overrides operating-system theme', () => {
 test('partial values are migrated to defaults without exceptions', () => {
   assert.deepEqual(parseAppearance({ theme: 'dark' }), {
     theme: 'dark',
-    glass: 'balanced',
+    glass: 'immersive',
   })
   assert.deepEqual(parseAppearance({ glass: 'reduced' }), {
     theme: 'system',
     glass: 'reduced',
   })
+})
+
+test('immersive and balanced glass modes round-trip safely', () => {
+  assert.deepEqual(parseAppearance({theme: 'dark', glass: 'immersive'}), {theme: 'dark', glass: 'immersive'})
+  assert.deepEqual(parseAppearance({theme: 'light', glass: 'balanced'}), {theme: 'light', glass: 'balanced'})
 })

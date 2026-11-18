@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { NavLink, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import CommandPalette from '../components/CommandPalette'
 import BrandMark from '../ui/BrandMark'
@@ -8,6 +8,9 @@ import QuickCapture from '../components/QuickCapture'
 import type { CaptureMode } from '../components/QuickCapture'
 import Icon from '../ui/Icon'
 import type { IconName } from '../ui/Icon'
+import LiquidDock from '../ui/liquid/LiquidDock'
+import LiquidPageMotion from '../ui/liquid/LiquidPageMotion'
+import { useLiquidPointer } from '../ui/liquid/useLiquidPointer'
 
 const tabs: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/', label: 'Heute', icon: 'dashboard', end: true },
@@ -38,6 +41,7 @@ export default function AppShell() {
   })
   const closeCommand = useCallback(() => setCommandOpen(false), [])
   const currentPage = [...tabs, ...extras].find(item => item.to === location.pathname)?.label || 'Heute'
+  const headerGlass = useLiquidPointer<HTMLElement>()
   const captureParam = params.get('capture')
   const captureMode: CaptureMode | null = captureParam === 'task' || captureParam === 'reminder' || captureParam === 'note' ? captureParam : null
 
@@ -88,8 +92,8 @@ export default function AppShell() {
     })
   }
   async function logout() { await logoutUser(); navigate('/login', { replace: true }) }
-  return <div className={`ah-shell${sidebarCollapsed ? " ah-shell-collapsed" : ""}`}>
-    <aside className="ah-sidebar">
+  return <div className={`ah-shell ah-liquid-shell${sidebarCollapsed ? " ah-shell-collapsed" : ""}`}>
+    <aside className="ah-sidebar ah-liquid-rail">
       <NavLink to="/" className="ah-brand" aria-label="Alltagshelfer Startseite">
         <span className="ah-brand-icon"><BrandMark size={40} /></span>
         <span className="ah-brand-text"><b>alltagshelfer</b><small>DEIN PERSÖNLICHER ASSISTENT</small></span>
@@ -108,7 +112,7 @@ export default function AppShell() {
       </div>
     </aside>
     <div className="ah-workspace">
-      <header className="ah-header">
+      <header className="ah-header ah-liquid-topbar ah-liquid-surface" {...headerGlass}>
         <div className="ah-header-left">
           <button type="button" className="ah-icon-btn ah-sidebar-toggle"
             title={sidebarCollapsed ? 'Seitenleiste ausklappen' : 'Seitenleiste einklappen'}
@@ -132,10 +136,8 @@ export default function AppShell() {
       </header>
       {!online && <div className="ah-connectivity" role="status"><Icon name="activity" size={17}/> Keine Netzwerkverbindung. Bei Zugriff von unterwegs WireGuard prüfen.</div>}
       {message && <div className="ah-toast" role="status"><Icon name="shield" size={17}/>{message}</div>}
-      <main className="ah-main"><Outlet /></main>
-      <nav className="ah-bottom-tabs" aria-label="Schnellnavigation">
-        {tabs.map(item => <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `ah-tab${isActive ? ' is-active' : ''}`}><Icon name={item.icon} size={21}/><span>{item.label}</span></NavLink>)}
-      </nav>
+      <LiquidPageMotion />
+      <LiquidDock main={tabs} secondary={extras} />
     </div>
     {captureMode && <QuickCapture initialMode={captureMode} initialText={captureText} onClose={closeCapture} onCreated={msg => { closeCapture(); setMessage(msg) }}/>}
     {commandOpen && <CommandPalette onClose={closeCommand} onCapture={openCapture} onCaptureText={captureSentence} />}
