@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import type { KeyboardEvent, PointerEvent } from 'react'
-import { NavLink, useLocation } from 'react-router'
+import type { KeyboardEvent, MouseEvent, PointerEvent, TouchEvent } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router'
 import Icon from '../Icon'
 import type { IconName } from '../Icon'
+import { isDockTap, type DockTouchPoint } from './dockTouch'
 
 export type LiquidNavEntry = { to: string; label: string; icon: IconName; end?: boolean }
 type Props = { main: LiquidNavEntry[]; secondary: LiquidNavEntry[] }
@@ -17,12 +18,15 @@ function reducedMotion() {
  */
 export default function LiquidDock({ main, secondary }: Props) {
   const location = useLocation()
+  const navigate = useNavigate()
   const [moreOpen, setMoreOpen] = useState(false)
   const navRef = useRef<HTMLElement>(null)
   const lensRef = useRef<HTMLSpanElement>(null)
   const firstMoreRef = useRef<HTMLAnchorElement>(null)
   const sheetRef = useRef<HTMLElement>(null)
   const moreButtonRef = useRef<HTMLButtonElement>(null)
+  const touchStart = useRef<{ point: DockTouchPoint; destination: string } | null>(null)
+  const handledTouch = useRef<{ destination: string; until: number } | null>(null)
   const kinematics = useRef({ x: 0, width: 0, vx: 0, vw: 0, initialized: false })
   const primary = main.slice(0, 4)
   const overflow = [...main.slice(4), ...secondary]
@@ -118,7 +122,59 @@ export default function LiquidDock({ main, secondary }: Props) {
     }
   }, [moreOpen])
 
+  function onDockTouchStart(event: TouchEvent<HTMLElement>) {
+    if (event.touches.length !== 1) { touchStart.current = null; return }
+    const link = (event.target as Element).closest<HTMLElement>('[data-liquid-tab]')
+    const destination = link?.dataset.liquidTo
+    const touch = event.touches[0]
+    touchStart.current = destination
+      ? { point: { x: touch.clientX, y: touch.clientY, time: performance.now(), id: touch.identifier }, destination }
+      : null
+  }
+
+  function onDockTouchMove(event: TouchEvent<HTMLElement>) {
+    const start = touchStart.current
+    const touch = event.touches[0]
+    if (!start || event.touches.length !== 1 || !touch || touch.identifier !== start.point.id
+      || Math.hypot(touch.clientX - start.point.x, touch.clientY - start.point.y) > 15) {
+      touchStart.current = null
+    }
+  }
+
+  function onDockTouchEnd(event: TouchEvent<HTMLElement>) {
+    const start = touchStart.current
+    touchStart.current = null
+    if (!start || event.changedTouches.length !== 1) return
+    const touch = event.changedTouches[0]
+    const link = (event.target as Element).closest<HTMLElement>('[data-liquid-tab]')
+    const destination = link?.dataset.liquidTo
+    if (destination !== start.destination || !isDockTap(start.point, {
+      x: touch.clientX, y: touch.clientY, time: performance.now(), id: touch.identifier,
+    })) return
+    // This route action does not rely on the click synthesized by iOS WebKit.
+    // During momentum scrolling Safari may swallow that click entirely.
+    // Suppress a second synthetic click if WebKit does generate one.
+    if (event.cancelable) event.preventDefault()
+    handledTouch.current = { destination, until: performance.now() + 850 }
+    if (destination === 'more') setMoreOpen(open => !open)
+    else {
+      setMoreOpen(false)
+      if (location.pathname !== destination) navigate(destination)
+    }
+  }
+
+  function skipSyntheticClick(event: MouseEvent<HTMLElement>, destination: string): boolean {
+    const handled = handledTouch.current
+    if (!handled || handled.destination !== destination || performance.now() > handled.until) return false
+    handledTouch.current = null
+    event.preventDefault()
+    return true
+  }
+
   function onDockPointer(event: PointerEvent<HTMLElement>) {
+    // Finger movement during scroll must NOT measure the dock's rectangle or
+    // update highlights on every pointermove (WebKit layout thrashing).
+    if (event.pointerType === 'touch') return
     const bounds = event.currentTarget.getBoundingClientRect()
     const x = Math.round(event.clientX - bounds.left)
     const y = Math.round(event.clientY - bounds.top)
@@ -147,16 +203,19 @@ export default function LiquidDock({ main, secondary }: Props) {
 
   return <>
     <nav className="ah-liquid-dock ah-liquid-surface" ref={navRef}
-      aria-label="Schnellnavigation" onPointerMove={onDockPointer}>
+      aria-label="Schnellnavigation" onPointerMove={onDockPointer}
+      onTouchStart={onDockTouchStart} onTouchMove={onDockTouchMove}
+      onTouchEnd={onDockTouchEnd}
+      onTouchCancel={() => { touchStart.current = null }}>
       <span className="ah-dock-lens" ref={lensRef} aria-hidden="true"/>
-      {primary.map(tab => <NavLink key={tab.to} to={tab.to} end={tab.end} data-liquid-tab
+      {primary.map(tab => <NavLink key={tab.to} to={tab.to} end={tab.end} data-liquid-tab data-liquid-to={tab.to}
         className={({ isActive }) => 'ah-liquid-tab' + (isActive ? ' is-active' : '')}
-        onClick={() => setMoreOpen(false)}>
+        onClick={event => { if (skipSyntheticClick(event, tab.to)) return; setMoreOpen(false) }}>
         <Icon name={tab.icon} size={21}/><span>{tab.label}</span>
       </NavLink>)}
-      <button ref={moreButtonRef} type="button" data-liquid-tab className={'ah-liquid-tab ah-dock-more' + (otherActive || moreOpen ? ' is-active' : '')}
+      <button ref={moreButtonRef} type="button" data-liquid-tab data-liquid-to="more" className={'ah-liquid-tab ah-dock-more' + (otherActive || moreOpen ? ' is-active' : '')}
         aria-label="Weitere Bereiche öffnen" aria-expanded={moreOpen} aria-haspopup="dialog"
-        onClick={() => setMoreOpen(value => !value)}>
+        onClick={event => { if (skipSyntheticClick(event, 'more')) return; setMoreOpen(value => !value) }}>
         <Icon name="dashboard" size={21}/><span>Mehr</span>
       </button>
     </nav>

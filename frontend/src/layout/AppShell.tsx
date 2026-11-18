@@ -61,6 +61,31 @@ export default function AppShell() {
     catch { /* Private browsing may block local storage. */ }
   }, [sidebarCollapsed])
   useEffect(() => {
+    // Prefetch only route MODULES after the initial dashboard becomes interactive.
+    // No API request or calendar/chat data is fetched by importing these modules.
+    // This avoids the first tab press waiting for code over WireGuard.
+    const primaryTimer = window.setTimeout(() => {
+      void Promise.allSettled([
+        import('../pages/DailyAssistantPage'),
+        import('../pages/DailyCalendarPage'),
+        import('../pages/DailyTasksPage'),
+      ])
+    }, 900)
+    const secondaryTimer = window.setTimeout(() => {
+      void Promise.allSettled([
+        import('../pages/DailyHomelabPage'),
+        import('../pages/DailyRemindersPage'),
+        import('../pages/DailyNotesPage'),
+        import('../pages/DailySettingsPage'),
+        import('../pages/DailyNewsPage'),
+      ])
+    }, 2600)
+    return () => {
+      window.clearTimeout(primaryTimer)
+      window.clearTimeout(secondaryTimer)
+    }
+  }, [])
+  useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
