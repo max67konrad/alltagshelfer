@@ -1,18 +1,19 @@
 /** Client-only visual preferences. Never stores user content, tokens or API data. */
 export type ThemePreference = 'system' | 'dark' | 'light'
-export type GlassPreference = 'balanced' | 'reduced'
+export type GlassPreference = 'immersive' | 'balanced' | 'reduced'
 
 export interface AppearancePreferences {
   theme: ThemePreference
   glass: GlassPreference
 }
 
-const STORAGE_KEY = 'alltagshelfer.appearance.v1'
+const STORAGE_KEY = 'alltagshelfer.appearance.v2'
+const LEGACY_KEY = 'alltagshelfer.appearance.v1'
 export const APPEARANCE_CHANGED = 'alltagshelfer:appearance-changed'
 
 export const DEFAULT_APPEARANCE: AppearancePreferences = {
   theme: 'system',
-  glass: 'balanced',
+  glass: 'immersive',
 }
 
 export function parseAppearance(value: unknown): AppearancePreferences {
@@ -22,7 +23,7 @@ export function parseAppearance(value: unknown): AppearancePreferences {
   const record = value as Record<string, unknown>
   return {
     theme: record.theme === 'light' || record.theme === 'dark' ? record.theme : 'system',
-    glass: record.glass === 'reduced' ? 'reduced' : 'balanced',
+    glass: record.glass === 'reduced' || record.glass === 'balanced' ? record.glass : 'immersive',
   }
 }
 
@@ -35,7 +36,14 @@ export function resolveAppearanceTheme(
 
 export function loadAppearance(): AppearancePreferences {
   try {
-    return parseAppearance(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? 'null'))
+    const current = window.localStorage.getItem(STORAGE_KEY)
+    if (current) return parseAppearance(JSON.parse(current))
+    const old = window.localStorage.getItem(LEGACY_KEY)
+    if (old) {
+      const legacy = parseAppearance(JSON.parse(old))
+      return { ...legacy, glass: legacy.glass === 'reduced' ? 'reduced' : 'immersive' }
+    }
+    return { ...DEFAULT_APPEARANCE }
   } catch {
     return { ...DEFAULT_APPEARANCE }
   }
