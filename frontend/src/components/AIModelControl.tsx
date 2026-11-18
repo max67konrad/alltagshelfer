@@ -8,16 +8,12 @@ import { errorMessage } from '../pages/dailyUtils'
 const SAMPLE = 'Ich habe heute zwei dringende Aufgaben, ein Kundengespräch um 13 Uhr und eine ' +
   'Stunde freie Zeit. Wie sollte ich meinen Vormittag planen und was erledige ich zuerst?'
 
-function cost(value: number | null) {
-  return value === null ? 'Keine Tokenkosten verfügbar' : 'ca. $' + value.toFixed(5)
-}
-
 export default function AIModelControl({ compact = false }: { compact?: boolean }) {
   const [config, setConfig] = useState<AIModelConfig | null>(null)
   const [usage, setUsage] = useState<AIUsage | null>(null)
   const [question, setQuestion] = useState(SAMPLE)
   const [modelA, setModelA] = useState<AIModelKey>('groq')
-  const [modelB, setModelB] = useState<AIModelKey>('openai_sol')
+  const [modelB, setModelB] = useState<AIModelKey>('openrouter_free')
   const [comparison, setComparison] = useState<AIComparison | null>(null)
   const [busy, setBusy] = useState(false)
   const [comparing, setComparing] = useState(false)
@@ -48,7 +44,8 @@ export default function AIModelControl({ compact = false }: { compact?: boolean 
     if (next.provider !== current?.provider && !window.confirm(
       'Wirklich zu ' + next.provider + ' wechseln?\n\n' +
       'Deine nächsten KI-Nachrichten können Chatverlauf, Kalender- und Aufgabeninformationen ' +
-      'enthalten und werden an diesen Anbieter übertragen. Es gibt keinen automatischen Fallback.'
+      'enthalten und werden an diesen Anbieter übertragen. Gratis-Tarife können Daten ' +
+      'zur Modellverbesserung verwenden. Es gibt keinen automatischen Fallback.'
     )) return
     setBusy(true); setError(''); setNotice('')
     try {
@@ -93,9 +90,9 @@ export default function AIModelControl({ compact = false }: { compact?: boolean 
       <h2>Modelle & Qualitätsvergleich</h2>
     </div><Icon name="sparkle" size={22}/></div>
     <p className="ah-muted">
-      Groq bleibt dein Standard. Weitere Anbieter aktivierst du über ihre
-      API-Schlüssel auf dem Server, nicht im Browser. Die Auswahl gilt
-      für neue Antworten im KI-Chat, nicht für automatische Kalenderaktionen.
+      Ausschließlich kostenlose Modelle. Groq bleibt dein bisheriger Standard.
+      Andere Free-Tier-Anbieter müssen auf dem Server eingerichtet werden.
+      Die Modellwahl gilt für neue KI-Chatantworten, nicht für Kalenderaktionen.
     </p>
     {error && <p className="ah-notice ah-error" role="alert">{error}</p>}
     {notice && <p className="ah-notice" role="status">{notice}</p>}
@@ -112,8 +109,7 @@ export default function AIModelControl({ compact = false }: { compact?: boolean 
           </div>
           <b>{item.label}</b>
           <p>{item.description}</p>
-          <small>{item.price_input_usd_per_million} USD Eingabe /
-            {item.price_output_usd_per_million} USD Ausgabe je Mio. Token (Richtwerte)</small>
+          <small>{item.free_note}</small>
           <button type="button" className="ah-secondary-action"
             disabled={busy || !item.available || config.selected === item.id}
             onClick={() => void select(item.id)}>
@@ -123,17 +119,19 @@ export default function AIModelControl({ compact = false }: { compact?: boolean 
         </div>)}
       </div>
       <p className="ah-hint">
-        Falls ein API-Key fehlt: OPENAI_API_KEY bzw. ANTHROPIC_API_KEY
-        in der .env deiner VM setzen und den API-Container neu starten.
-        Nie Schlüssel in GitHub oder in Chat-Nachrichten schreiben.
-        Richtpreise: Stand 18.11.2026, Änderungen beim Anbieter möglich.
+        Für Google: GEMINI_API_KEY aus einem Projekt OHNE aktivierte Abrechnung
+        in die .env der VM setzen und erst nach Prüfung
+        GEMINI_FREE_TIER_CONFIRMED=true hinzufügen.
+        Für OpenRouter: OPENROUTER_API_KEY eintragen. Danach API-Container
+        neu erstellen. Keine Keys im Browser, Chat oder GitHub weitergeben.
+        Free-Tier-Anbieter begrenzen Anfragen; bei Limit stoppt Alltagshelfer.
       </p>
       <div className="ah20-rule"/>
       <h3>Zwei Modelle vergleichen</h3>
       <p className="ah-muted">
-        Die gleiche Testfrage geht an beide Modelle, ohne Chatverlauf
-        und ohne Aktionen. Der Vergleich verursacht zwei kostenpflichtige
-        API-Anfragen; höchstens fünf Vergleiche pro 24 Stunden.
+        Die gleiche Testfrage geht an zwei ausgewählte kostenlose Modelle,
+        ohne Chatverlauf oder Aktionen. Jeder Vergleich verbraucht zwei
+        Gratis-Anfragen; maximal fünf Vergleiche pro 24 Stunden.
       </p>
       <form className="ah20-compare-form" onSubmit={event => void compare(event)}>
         <label>Testfrage (20–700 Zeichen)
@@ -168,7 +166,7 @@ export default function AIModelControl({ compact = false }: { compact?: boolean 
               <span>{(result.duration_ms / 1000).toFixed(1)} s</span>
               <span>{result.input_tokens ?? '–'} Input-Token</span>
               <span>{result.output_tokens ?? '–'} Output-Token</span>
-              <span>{cost(result.estimated_usd)}</span>
+              <span>Free Tier</span>
             </div>
             <p>{result.answer}</p>
             <button type="button" className="ah-secondary-action"
@@ -185,15 +183,14 @@ export default function AIModelControl({ compact = false }: { compact?: boolean 
         {usage.models.map(item => <div key={item.model_key} className="ah20-usage-row">
           <b>{config.models.find(model => model.id === item.model_key)?.label || item.model_key}</b>
           <span>{item.requests} Anfragen</span><span>{item.failed} Fehler</span>
-          <span>{item.cost_known_requests
-            ? 'Mindestens ca. $' + item.estimated_usd.toFixed(4)
-            : 'Kosten nicht erfasst'}</span>
+          <span>Gratis-Modell · keine Abrechnungsprüfung durch die App</span>
         </div>)}
       </div> : <p className="ah-muted">Seit dem Update sind noch keine KI-Metriken vorhanden.</p>}
       <p className="ah-hint">
-        In der KI-Nutzungsstatistik werden keine Prompts, Antworten oder
-        Zugangsdaten gespeichert. Kosten sind nur grobe Schätzungen aus
-        gelieferten Tokenzahlen, keine Anbieter-Rechnung.
+        Die Statistik speichert keine Prompts, Antworten oder Zugangsdaten.
+        Nur Modell, Dauer, Status und – sofern verfügbar – Tokenanzahlen.
+        Alltagshelfer kann nicht erkennen, ob ein Anbieter-Account später
+        kostenpflichtig umgestellt wird: Verwende ausschließlich Free-Tier-Keys.
       </p>
     </>}
   </section>
