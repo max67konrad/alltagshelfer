@@ -5,7 +5,7 @@ import {
 } from '../liveNewsApi'
 import type {
   EditorialArticle, NewsPageResult, NewsSettings, NewsSort,
-  NewsTopic, NewsTopicFilter,
+  NewsTopicFilter,
 } from '../liveNewsApi'
 import Icon from '../ui/Icon'
 import { errorMessage } from './dailyUtils'
