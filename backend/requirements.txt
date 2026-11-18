@@ -16,3 +16,4 @@ caldav==3.2.1
 icalendar>=6.1,<7.0
 cryptography>=45,<47
 pywebpush>=2.0,<3.0
+feedparser==6.0.14

@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import { DATA_CHANGED_EVENT } from '../components/QuickCapture'
 import MorningCockpit from './MorningCockpit'
+import NewsHighlights from '../components/NewsHighlights'
 import { getCalendarEvents } from '../calendarApi'
 import { getTasks, updateGlobalTask } from '../taskApi'
 import { getReminders, updateReminder } from '../reminderApi'
@@ -161,6 +162,8 @@ export default function TodayPage() {
       onFinishTask={task => { void complete(task) }}
       onSnooze={(reminder, minutes) => { void snooze(reminder, minutes) }}
     />}
+
+    {prefs.news && <NewsHighlights />}
 
     <div className="ah-home-grid">
       {prefs.calendar && <section className="ah-card">

@@ -95,6 +95,50 @@ class MorningBriefSetting(Base):
     )
 
 
+class EditorialNewsPreference(Base):
+    """Per-user news interests; separate from archived generative NewsPreference."""
+
+    __tablename__ = "editorial_news_preferences"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    topics: Mapped[list[str]] = mapped_column(
+        JSON, default=lambda: ["it", "sicherheit", "ki", "deutschland"], nullable=False
+    )
+    sources: Mapped[list[str]] = mapped_column(
+        JSON, default=lambda: [
+            "tagesschau_inland", "tagesschau_welt", "tagesschau_wirtschaft",
+            "deutschlandfunk", "heise_it", "heise_security",
+        ], nullable=False
+    )
+
+
+class EditorialNewsState(Base):
+    """Saved/read markers are private and survive a story leaving its live feed."""
+
+    __tablename__ = "editorial_news_states"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    article_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    saved: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    read_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    url: Mapped[str] = mapped_column(Text, nullable=False)
+    source_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=func.now(),
+        onupdate=func.now(), nullable=False
+    )
+
+
 class AuthSession(Base):
     __tablename__ = "auth_sessions"
 

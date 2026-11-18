@@ -15,6 +15,7 @@ const tabs: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/calendar', label: 'Kalender', icon: 'calendar' },
   { to: '/tasks', label: 'Aufgaben', icon: 'tasks' },
   { to: '/homelab', label: 'Homelab', icon: 'homelab' },
+  { to: '/news', label: 'News', icon: 'news' },
 ]
 const extras: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/reminders', label: 'Erinnerungen', icon: 'reminders' },
