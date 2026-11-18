@@ -45,18 +45,18 @@ export default function TodayPage() {
 
   const refreshMonitor = useCallback(() => {
     const generation = ++monitorGeneration.current
-    if (!loadHomePreferences().homelab) {
-      if (mounted.current) setMonitor(null)
-      return
+    if (loadHomePreferences().homelab) {
+      const started = performance.now()
+      void getProxmenuxSummary().then(result => {
+        recordPerformance('Homelab', started, true)
+        if (mounted.current && monitorGeneration.current === generation) setMonitor(result)
+      }).catch(() => {
+        recordPerformance('Homelab', started, false)
+        // Keep the last good status visible; monitoring is not essential to today's tasks.
+      })
+    } else if (mounted.current) {
+      setMonitor(null)
     }
-    const started = performance.now()
-    void getProxmenuxSummary().then(result => {
-      recordPerformance('Homelab', started, true)
-      if (mounted.current && monitorGeneration.current === generation) setMonitor(result)
-    }).catch(() => {
-      recordPerformance('Homelab', started, false)
-      // Keep the last good status visible; monitoring is not essential to today's tasks.
-    })
   }, [])
 
   const load = useCallback(async (): Promise<void> => {
