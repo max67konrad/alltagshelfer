@@ -867,3 +867,28 @@ html[data-ah-theme] .ah-liquid-surface:focus-within { border-color:var(--ah-acce
     transition: none;
   }
 }
+
+
+/* v0.22.3 — touch input must win over ongoing iOS scroll momentum. */
+@media (max-width: 760px) and (pointer: coarse) {
+  html[data-ah-theme] .ah-liquid-dock.ah-liquid-surface {
+    touch-action: manipulation;
+    pointer-events: auto;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    contain: paint;
+  }
+  html[data-ah-theme] .ah-liquid-dock .ah-liquid-tab {
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* SVG turbulence is costly on mobile during kinetic scrolling. The lens,
+     reflective border, background blur and moving light gradient remain. */
+  html[data-ah-theme] .ah-liquid-dock.ah-liquid-surface::before,
+  html[data-ah-theme] .ah-liquid-topbar.ah-liquid-surface::before {
+    filter: none;
+  }
+}
