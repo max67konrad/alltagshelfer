@@ -51,7 +51,9 @@ async def transcribe(file: Annotated[UploadFile, File()]):
         )
     except TranscriptionError as exc:
         raise HTTPException(
-            status_code=502, detail="Spracherkennung derzeit nicht verfügbar"
+            status_code=429 if exc.rate_limited else 502,
+            detail="Kostenloses Sprachkontingent erreicht" if exc.rate_limited
+            else "Spracherkennung derzeit nicht verfügbar"
         ) from exc
 
     return TranscriptionRead(text=text[:5000])
