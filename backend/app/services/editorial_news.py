@@ -166,7 +166,7 @@ def parse_feed(source: FeedSource, raw: bytes, *, now: datetime | None = None) -
     if len(raw) > MAX_PAYLOAD:
         raise ValueError("feed too large")
     parsed = feedparser.parse(raw)
-    if parsed.bozo and not parsed.entries:
+    if not parsed.version or (parsed.bozo and not parsed.entries):
         raise ValueError("invalid RSS/Atom document")
     items: list[dict[str, Any]] = []
     for entry in parsed.entries[:65]:
