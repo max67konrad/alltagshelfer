@@ -13,6 +13,7 @@ export const DATA_CHANGED_EVENT = 'alltagshelfer:data-changed'
 
 type Props = {
   initialMode: CaptureMode
+  initialText?: string
   onClose: () => void
   onCreated: (message: string) => void
 }
@@ -24,9 +25,9 @@ function tomorrowMorning(): Date {
   return day
 }
 
-export default function QuickCapture({ initialMode, onClose, onCreated }: Props) {
+export default function QuickCapture({ initialMode, initialText = '', onClose, onCreated }: Props) {
   const [mode, setMode] = useState<CaptureMode>(initialMode)
-  const [title, setTitle] = useState('')
+  const [title, setTitle] = useState(initialText)
   const [details, setDetails] = useState('')
   const [due, setDue] = useState(dateTimeInput(new Date(Date.now() + 60 * 60 * 1000)))
   const [taskDue, setTaskDue] = useState('')
