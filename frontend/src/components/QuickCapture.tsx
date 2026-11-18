@@ -8,6 +8,7 @@ import type { ProjectTaskPriority } from '../types'
 import Icon from '../ui/Icon'
 import { interpretQuickCapture } from '../quickCaptureParser'
 import { useLiquidPointer } from '../ui/liquid/useLiquidPointer'
+import VoiceInput from './VoiceInput'
 
 export type CaptureMode = 'task' | 'reminder' | 'note'
 export const DATA_CHANGED_EVENT = 'alltagshelfer:data-changed'
@@ -62,7 +63,7 @@ export default function QuickCapture({ initialMode, initialText = '', onClose, o
   function applySuggestion() {
     if (!suggestion.recognized || saving) return
     setMode(suggestion.mode)
-    setTitle(suggestion.title)
+    setTitle(suggestion.title.slice(0, suggestion.mode === 'task' ? 300 : 200))
     if (suggestion.mode === 'reminder') {
       // No invented reminder time: make the user choose one if the sentence has none.
       setDue(suggestion.when ? dateTimeInput(suggestion.when) : '')
@@ -130,6 +131,16 @@ export default function QuickCapture({ initialMode, initialText = '', onClose, o
         <button className={mode === 'reminder' ? 'is-selected' : ''} type="button" onClick={() => changeMode('reminder')}><Icon name="reminders" size={17}/> Erinnerung</button>
         <button className={mode === 'note' ? 'is-selected' : ''} type="button" onClick={() => changeMode('note')}><Icon name="notes" size={17}/> Notiz</button>
       </div>
+      <VoiceInput disabled={saving} context="capture" onTranscript={text => {
+        // Keep the original phrasing for the same deterministic, preview-first
+        // interpretation as typed commands. Nothing is saved on recognition.
+        const spoken = text.trim()
+        setTitle(spoken.slice(0, 200))
+        setDetails(spoken.length > 200 ? spoken : '')
+        setSuggestionApplied(false)
+        setError('')
+        inputRef.current?.blur()
+      }}/>
       <form onSubmit={(event) => void save(event)} className="ah-capture-form">
         <label htmlFor="ah-capture-title-input">{mode === 'reminder' ? 'Woran soll ich dich erinnern?' : mode === 'task' ? 'Was möchtest du erledigen?' : 'Was möchtest du festhalten?'}</label>
         <input ref={inputRef} id="ah-capture-title-input" required maxLength={mode === 'task' ? 300 : 200} value={title} onChange={(event) => { setTitle(event.target.value); setSuggestionApplied(false) }} placeholder={mode === 'task' ? 'z. B. Rechnung bezahlen' : mode === 'reminder' ? 'z. B. Paket abholen' : 'z. B. Idee für morgen'} />
