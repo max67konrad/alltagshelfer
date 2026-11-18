@@ -1,0 +1,23 @@
+/* v0.23: lightweight loading states and local-only performance diagnostics. */
+.ah23-news-slot { min-height: 130px; }
+.ah23-news-placeholder {
+  min-height: 130px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--ah-muted);
+  border-style: dashed;
+}
+.ah23-news-placeholder svg { color: var(--ah-accent); flex: none; }
+.ah23-perf-panel .ah23-perf-rows { margin: 14px 0; }
+.ah23-perf-panel .ah-setting-line small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--ah-muted);
+}
+.ah23-perf-panel .ah-setting-line b {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

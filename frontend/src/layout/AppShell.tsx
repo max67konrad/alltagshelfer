@@ -61,17 +61,27 @@ export default function AppShell() {
     catch { /* Private browsing may block local storage. */ }
   }, [sidebarCollapsed])
   useEffect(() => {
-    // Prefetch only route MODULES after the initial dashboard becomes interactive.
-    // No API request or calendar/chat data is fetched by importing these modules.
-    // This avoids the first tab press waiting for code over WireGuard.
-    const primaryTimer = window.setTimeout(() => {
+    // Preload only route modules, never API data. Defer network/JS parsing until
+    // the first view has had time to paint and handle its initial data requests.
+    // WebKit may not expose requestIdleCallback: a timer remains the fallback.
+    let stopped = false
+    const idleHandles: number[] = []
+    const schedule = (work: () => void) => {
+      if (stopped || document.visibilityState === 'hidden') return
+      if (typeof window.requestIdleCallback === 'function') {
+        idleHandles.push(window.requestIdleCallback(() => {
+          if (!stopped && document.visibilityState === 'visible') work()
+        }, { timeout: 7000 }))
+      } else work()
+    }
+    const primaryTimer = window.setTimeout(() => schedule(() => {
       void Promise.allSettled([
         import('../pages/DailyAssistantPage'),
         import('../pages/DailyCalendarPage'),
         import('../pages/DailyTasksPage'),
       ])
-    }, 900)
-    const secondaryTimer = window.setTimeout(() => {
+    }), 2600)
+    const secondaryTimer = window.setTimeout(() => schedule(() => {
       void Promise.allSettled([
         import('../pages/DailyHomelabPage'),
         import('../pages/DailyRemindersPage'),
@@ -79,10 +89,14 @@ export default function AppShell() {
         import('../pages/DailySettingsPage'),
         import('../pages/DailyNewsPage'),
       ])
-    }, 2600)
+    }), 6500)
     return () => {
+      stopped = true
       window.clearTimeout(primaryTimer)
       window.clearTimeout(secondaryTimer)
+      if (typeof window.cancelIdleCallback === 'function') {
+        idleHandles.forEach(handle => window.cancelIdleCallback(handle))
+      }
     }
   }, [])
   useEffect(() => {
