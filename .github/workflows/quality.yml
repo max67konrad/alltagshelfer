@@ -28,6 +28,8 @@ jobs:
         run: npm run build
       - name: Verify iOS and PWA icons
         run: node frontend/scripts/verify-pwa-icons.mjs
+      - name: Test isolated mobile scroll and responsive glass dock
+        run: node --test frontend/tests/independentScroll.test.mjs
       - name: Test iPhone instant-navigation and scrolling responsiveness
         run: node --experimental-strip-types --test frontend/tests/iosNavigation.test.mjs
       - name: Test Liquid Glass architecture and fallbacks

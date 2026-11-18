@@ -127,6 +127,13 @@ export default function LiquidDock({ main, secondary }: Props) {
     const link = (event.target as Element).closest<HTMLElement>('[data-liquid-tab]')
     const destination = link?.dataset.liquidTo
     const touch = event.touches[0]
+    if (destination) {
+      // A touch on the dock means the user wants to leave the scrolling page.
+      // On iOS, setting a scroll container's current offset also ends its
+      // kinetic scrolling; keep the position unchanged while ending momentum.
+      const content = document.querySelector<HTMLElement>('.ah-liquid-main')
+      if (content) content.scrollTop = content.scrollTop
+    }
     touchStart.current = destination
       ? { point: { x: touch.clientX, y: touch.clientY, time: performance.now(), id: touch.identifier }, destination }
       : null
@@ -207,6 +214,7 @@ export default function LiquidDock({ main, secondary }: Props) {
       onTouchStart={onDockTouchStart} onTouchMove={onDockTouchMove}
       onTouchEnd={onDockTouchEnd}
       onTouchCancel={() => { touchStart.current = null }}>
+      <span className="ah-dock-material" aria-hidden="true" />
       <span className="ah-dock-lens" ref={lensRef} aria-hidden="true"/>
       {primary.map(tab => <NavLink key={tab.to} to={tab.to} end={tab.end} data-liquid-tab data-liquid-to={tab.to}
         className={({ isActive }) => 'ah-liquid-tab' + (isActive ? ' is-active' : '')}

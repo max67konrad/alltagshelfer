@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Outlet, useLocation } from 'react-router'
 
 /**
@@ -8,6 +8,13 @@ import { Outlet, useLocation } from 'react-router'
 export default function LiquidPageMotion() {
   const location = useLocation()
   const contentRef = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    // The authenticated mobile app uses an isolated scroll surface instead of
+    // window/body scrolling. Reset it before the new route is painted.
+    if (window.matchMedia('(max-width: 760px)').matches && contentRef.current) {
+      contentRef.current.scrollTop = 0
+    }
+  }, [location.pathname])
   useEffect(() => {
     // On iPhone the user should see the new page immediately. A 330ms fade
     // made tab switches appear blocked even after navigation had completed.
