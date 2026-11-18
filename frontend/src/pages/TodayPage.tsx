@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthContext'
 import { DATA_CHANGED_EVENT } from '../components/QuickCapture'
 import MorningCockpit from './MorningCockpit'
-import NewsHighlights from '../components/NewsHighlights'
+import DeferredNewsHighlights from '../components/DeferredNewsHighlights'
 import { getCalendarEvents } from '../calendarApi'
 import { getTasks, updateGlobalTask } from '../taskApi'
 import { getReminders, updateReminder } from '../reminderApi'
@@ -13,10 +13,14 @@ import type { CalendarEvent, GlobalTask, Reminder } from '../types'
 import Icon from '../ui/Icon'
 import { APP_VERSION } from '../version'
 import { getProxmenuxSummary } from './proxmenuxApi'
+import { recordPerformance } from '../performanceMetrics'
 import type { ProxmenuxSummary } from './proxmenuxApi'
 import { addDays, clock, dayKey, displayDate, errorMessage, isDue, shortDate, snoozedUntil, startOfDay } from './dailyUtils'
 
 const REFRESH_ON_RETURN_AFTER_MS = 3 * 60 * 1000
+
+type SectionStatus = 'pending' | 'ok' | 'error'
+type Sections = { calendar: SectionStatus; tasks: SectionStatus; reminders: SectionStatus }
 
 export default function TodayPage() {
   const { user } = useAuth()
@@ -28,56 +32,124 @@ export default function TodayPage() {
   const [now, setNow] = useState(() => new Date())
   const [busy, setBusy] = useState(true)
   const [calendarLoaded, setCalendarLoaded] = useState(false)
+  const [sections, setSections] = useState<Sections>({ calendar: 'pending', tasks: 'pending', reminders: 'pending' })
   const [workingTaskId, setWorkingTaskId] = useState<number | null>(null)
   const [snoozingIds, setSnoozingIds] = useState<number[]>([])
   const [error, setError] = useState('')
   const [updated, setUpdated] = useState<Date | null>(null)
   const lastRefresh = useRef(0)
   const loading = useRef(false)
+  const reloadQueued = useRef(false)
+  const mounted = useRef(false)
+  const monitorGeneration = useRef(0)
+
+  const refreshMonitor = useCallback(() => {
+    const generation = ++monitorGeneration.current
+    if (!loadHomePreferences().homelab) {
+      if (mounted.current) setMonitor(null)
+      return
+    }
+    const started = performance.now()
+    void getProxmenuxSummary().then(result => {
+      recordPerformance('Homelab', started, true)
+      if (mounted.current && monitorGeneration.current === generation) setMonitor(result)
+    }).catch(() => {
+      recordPerformance('Homelab', started, false)
+      // Keep the last good status visible; monitoring is not essential to today's tasks.
+    })
+  }, [])
 
   const load = useCallback(async () => {
-    if (loading.current) return
+    if (loading.current) {
+      // A quick capture or task edit may fire while the initial request is in
+      // flight. Queue exactly one follow-up so the new item isn't lost.
+      reloadQueued.current = true
+      return
+    }
     loading.current = true
     setBusy(true)
     setError('')
     const current = new Date()
     const start = startOfDay(current)
     const end = addDays(start, 1)
-    // ProxMenux is intentionally separate so a slow monitor cannot block the day view.
-    if (loadHomePreferences().homelab) {
-      void getProxmenuxSummary().then(setMonitor).catch(() => {})
-    } else setMonitor(null)
-    try {
-      const [e, t, r] = await Promise.allSettled([
-        getCalendarEvents(start.toISOString(), end.toISOString()),
-        getTasks('personal'), getReminders(),
-      ])
-      if (e.status === 'fulfilled') { setEvents(e.value); setCalendarLoaded(true) }
-      else { setEvents([]); setCalendarLoaded(false) }
-      if (t.status === 'fulfilled') setTasks(t.value)
-      else setTasks([])
-      if (r.status === 'fulfilled') setReminders(r.value)
-      else setReminders([])
-      if ([e, t, r].some(x => x.status === 'rejected')) {
-        setError('Einige Daten konnten nicht geladen werden. Falls du unterwegs bist, prüfe WireGuard und lade erneut.')
-      }
-    } finally {
-      lastRefresh.current = Date.now()
+    refreshMonitor()
+
+    // Independent completion: a slow calendar must not keep task/reminder
+    // counts hidden. Nothing is cached to storage or shared across accounts.
+    const calendarStarted = performance.now()
+    const calendarRequest = getCalendarEvents(start.toISOString(), end.toISOString())
+      .then(value => {
+        recordPerformance('Kalender', calendarStarted, true)
+        if (mounted.current) {
+          setEvents(value)
+          setCalendarLoaded(true)
+          setSections(state => ({ ...state, calendar: 'ok' }))
+        }
+        return true
+      }).catch(() => {
+        recordPerformance('Kalender', calendarStarted, false)
+        if (mounted.current) {
+          setCalendarLoaded(false)
+          setSections(state => ({ ...state, calendar: 'error' }))
+        }
+        return false
+      })
+
+    const tasksStarted = performance.now()
+    const taskRequest = getTasks('personal')
+      .then(value => {
+        recordPerformance('Aufgaben', tasksStarted, true)
+        if (mounted.current) {
+          setTasks(value)
+          setSections(state => ({ ...state, tasks: 'ok' }))
+        }
+        return true
+      }).catch(() => {
+        recordPerformance('Aufgaben', tasksStarted, false)
+        if (mounted.current) setSections(state => ({ ...state, tasks: 'error' }))
+        return false
+      })
+
+    const remindersStarted = performance.now()
+    const reminderRequest = getReminders()
+      .then(value => {
+        recordPerformance('Erinnerungen', remindersStarted, true)
+        if (mounted.current) {
+          setReminders(value)
+          setSections(state => ({ ...state, reminders: 'ok' }))
+        }
+        return true
+      }).catch(() => {
+        recordPerformance('Erinnerungen', remindersStarted, false)
+        if (mounted.current) setSections(state => ({ ...state, reminders: 'error' }))
+        return false
+      })
+
+    const results = await Promise.all([calendarRequest, taskRequest, reminderRequest])
+    lastRefresh.current = Date.now()
+    loading.current = false
+    if (mounted.current) {
       setUpdated(new Date())
       setNow(new Date())
       setBusy(false)
-      loading.current = false
+      if (results.some(result => !result)) {
+        setError('Einige Daten konnten nicht geladen werden. Falls du unterwegs bist, prüfe WireGuard und lade erneut.')
+      }
+      if (reloadQueued.current) {
+        reloadQueued.current = false
+        void load()
+      }
     }
-  }, [])
+  }, [refreshMonitor])
 
   useEffect(() => {
+    mounted.current = true
     void load()
     const changed = () => { void load() }
     const preferences = () => {
       const next = loadHomePreferences()
       setPrefs(next)
-      if (next.homelab) void getProxmenuxSummary().then(setMonitor).catch(() => {})
-      else setMonitor(null)
+      refreshMonitor()
     }
     const recheckOnReturn = () => {
       if (document.visibilityState === 'visible' && Date.now() - lastRefresh.current > REFRESH_ON_RETURN_AFTER_MS) void load()
@@ -89,13 +161,16 @@ export default function TodayPage() {
     document.addEventListener('visibilitychange', recheckOnReturn)
     window.addEventListener('focus', recheckOnReturn)
     return () => {
+      mounted.current = false
+      reloadQueued.current = false
+      monitorGeneration.current++
       window.clearInterval(clockTimer)
       window.removeEventListener(DATA_CHANGED_EVENT, changed)
       window.removeEventListener(PREFERENCES_CHANGED, preferences)
       document.removeEventListener('visibilitychange', recheckOnReturn)
       window.removeEventListener('focus', recheckOnReturn)
     }
-  }, [load])
+  }, [load, refreshMonitor])
 
   async function complete(task: GlobalTask) {
     if (workingTaskId !== null) return
@@ -149,13 +224,14 @@ export default function TodayPage() {
 
     {error && <div className="ah-notice ah-error" role="alert">{error} <button type="button" onClick={() => void load()}>Erneut laden</button></div>}
     <div className="ah-stat-grid">
-      <Link className="ah-stat" to="/calendar"><span className="ah-stat-icon cyan"><Icon name="calendar" size={19}/></span><strong>{busy ? '…' : events.length}</strong><span>Termine heute</span></Link>
-      <Link className="ah-stat" to="/tasks"><span className="ah-stat-icon violet"><Icon name="tasks" size={19}/></span><strong>{busy ? '…' : tasks.length}</strong><span>Offene Aufgaben</span></Link>
-      <Link className="ah-stat" to="/reminders"><span className="ah-stat-icon orange"><Icon name="reminders" size={19}/></span><strong>{busy ? '…' : pending.length}</strong><span>Erinnerungen</span></Link>
+      <Link className="ah-stat" to="/calendar"><span className="ah-stat-icon cyan"><Icon name="calendar" size={19}/></span><strong>{sections.calendar === 'pending' ? '…' : sections.calendar === 'error' ? '—' : events.length}</strong><span>Termine heute</span></Link>
+      <Link className="ah-stat" to="/tasks"><span className="ah-stat-icon violet"><Icon name="tasks" size={19}/></span><strong>{sections.tasks === 'pending' ? '…' : sections.tasks === 'error' ? '—' : tasks.length}</strong><span>Offene Aufgaben</span></Link>
+      <Link className="ah-stat" to="/reminders"><span className="ah-stat-icon orange"><Icon name="reminders" size={19}/></span><strong>{sections.reminders === 'pending' ? '…' : sections.reminders === 'error' ? '—' : pending.length}</strong><span>Erinnerungen</span></Link>
       <Link className="ah-stat" to="/homelab"><span className="ah-stat-icon green"><Icon name="homelab" size={19}/></span><strong>{monitor?.configured ? (monitor.online ? 'Online' : 'Prüfen') : '—'}</strong><span>Homelab</span></Link>
     </div>
 
-    {!busy && <MorningCockpit
+    {sections.calendar !== 'pending' && sections.tasks !== 'pending' && sections.reminders !== 'pending'
+      && <MorningCockpit
       now={now} tasks={tasks} reminders={reminders} events={events}
       calendarLoaded={calendarLoaded} workingTaskId={workingTaskId} snoozingIds={snoozingIds}
       onStartTask={task => { void startTask(task) }}
@@ -163,7 +239,7 @@ export default function TodayPage() {
       onSnooze={(reminder, minutes) => { void snooze(reminder, minutes) }}
     />}
 
-    {prefs.news && <NewsHighlights />}
+    {prefs.news && <DeferredNewsHighlights />}
 
     <div className="ah-home-grid">
       {prefs.calendar && <section className="ah-card">
