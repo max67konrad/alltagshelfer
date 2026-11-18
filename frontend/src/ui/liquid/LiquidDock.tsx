@@ -132,6 +132,15 @@ export default function LiquidDock({ main, secondary }: Props) {
       : null
   }
 
+  function onDockTouchMove(event: TouchEvent<HTMLElement>) {
+    const start = touchStart.current
+    const touch = event.touches[0]
+    if (!start || event.touches.length !== 1 || !touch || touch.identifier !== start.point.id
+      || Math.hypot(touch.clientX - start.point.x, touch.clientY - start.point.y) > 15) {
+      touchStart.current = null
+    }
+  }
+
   function onDockTouchEnd(event: TouchEvent<HTMLElement>) {
     const start = touchStart.current
     touchStart.current = null
@@ -144,6 +153,8 @@ export default function LiquidDock({ main, secondary }: Props) {
     })) return
     // This route action does not rely on the click synthesized by iOS WebKit.
     // During momentum scrolling Safari may swallow that click entirely.
+    // Suppress a second synthetic click if WebKit does generate one.
+    if (event.cancelable) event.preventDefault()
     handledTouch.current = { destination, until: performance.now() + 850 }
     if (destination === 'more') setMoreOpen(open => !open)
     else {
@@ -193,7 +204,8 @@ export default function LiquidDock({ main, secondary }: Props) {
   return <>
     <nav className="ah-liquid-dock ah-liquid-surface" ref={navRef}
       aria-label="Schnellnavigation" onPointerMove={onDockPointer}
-      onTouchStart={onDockTouchStart} onTouchEnd={onDockTouchEnd}
+      onTouchStart={onDockTouchStart} onTouchMove={onDockTouchMove}
+      onTouchEnd={onDockTouchEnd}
       onTouchCancel={() => { touchStart.current = null }}>
       <span className="ah-dock-lens" ref={lensRef} aria-hidden="true"/>
       {primary.map(tab => <NavLink key={tab.to} to={tab.to} end={tab.end} data-liquid-tab data-liquid-to={tab.to}
