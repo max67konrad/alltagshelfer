@@ -167,6 +167,7 @@ class AIRequestMetric(Base):
     )
     model_key: Mapped[str] = mapped_column(String(40), nullable=False)
     request_kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    success: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
     duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     input_tokens: Mapped[int | None] = mapped_column(Integer)
     output_tokens: Mapped[int | None] = mapped_column(Integer)
