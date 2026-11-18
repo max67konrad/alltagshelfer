@@ -1,0 +1,103 @@
+/* v0.20 – calm provider chooser and opt-in benchmarking, mobile-first. */
+.ah20-compact {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: -1px 0 11px;
+  padding: 8px 11px;
+  border: 1px solid rgba(148, 174, 210, .19);
+  border-radius: 10px;
+  background: #152233;
+  font-size: 11px;
+  color: #b6c6dd;
+}
+.ah20-compact > svg { flex:none;color:#9cb0d9; }
+.ah20-compact label { font-weight: 720; flex: none; }
+.ah20-compact select {
+  min-width: 160px;
+  max-width: min(290px, 100%);
+  flex: 0 1 240px;
+  border: 1px solid rgba(155, 180, 216, .26);
+  background: #1b2c41;
+  color: #edf2fb;
+  border-radius: 8px;
+  min-height: 37px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.ah20-notice { color:#a5d6c5; font-size:11px; }
+.ah20-error { color:#ffc2c2; font-size:11px; }
+.ah20-model-lab { grid-column: 1/-1; }
+.ah20-model-lab h3 { margin: 9px 0 9px; font-size: 17px; }
+.ah20-model-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 11px;
+  margin-top: 18px;
+}
+.ah20-model-card {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  border-radius: 13px;
+  padding: 16px;
+  background: #111b29;
+  border: 1px solid rgba(157, 180, 216, .17);
+  min-width:0;
+}
+.ah20-model-card.is-active {
+  background: #19283c;
+  border-color: rgba(138, 174, 215, .6);
+}
+.ah20-model-header { display: flex; align-items: center; justify-content: space-between; flex-wrap:wrap; gap:5px; }
+.ah20-model-header > span:first-child { color:#aabddd; font-size:10px; text-transform:uppercase; letter-spacing:.09em; font-weight:750; }
+.ah20-model-header .is-ready, .ah20-model-header .is-missing {
+  font-size: 10px; font-weight: 700; padding: 4px 7px;
+  border:1px solid rgba(152, 185, 171, .2); border-radius:7px;
+  color:#a2d7bd; background:rgba(126, 177, 155, .1);
+}
+.ah20-model-header .is-missing { color:#b3b9c5;border-color:rgba(150,164,183,.2);background:rgba(159,171,195,.08); }
+.ah20-model-card > b { font-size: 15px; color: #e4edf9; overflow-wrap: anywhere; }
+.ah20-model-card > p { font-size: 12px; color: #a6b8d0; line-height:1.55; margin:0; flex: 1; }
+.ah20-model-card > small { font-size: 10px; color: #8fabc8; line-height:1.5; }
+.ah20-model-card button { min-height: 39px; font-size: 12px; }
+.ah20-rule { border-top: 1px solid var(--ah-line); margin: 25px 0 19px; }
+.ah20-compare-form { display: flex;flex-direction:column; gap:13px; margin-top:15px; }
+.ah20-compare-form label {
+  display: flex;flex-direction:column;gap:7px;
+  color:#c4d0e2;font-weight:650;font-size:12px;
+}
+.ah20-compare-form textarea, .ah20-compare-form select {
+  background:#101c2a; color:#edf2fb;
+  border:1px solid rgba(167,185,214,.29);
+  border-radius:10px;
+  padding:11px;
+  outline:none;
+  font-size:13px;
+  font-weight:450;
+  min-height:44px;
+}
+.ah20-compare-form textarea { resize:vertical; min-height:100px; line-height:1.55; }
+.ah20-compare-form textarea:focus, .ah20-compare-form select:focus { border-color:#7798c4; }
+.ah20-compare-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.ah20-compare-form > button { align-self:flex-start; min-height:42px; }
+.ah20-comparison { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:17px 0; }
+.ah20-result { padding:17px; border-radius:12px; background:#0e1928;border:1px solid rgba(161,181,217,.2); min-width:0; }
+.ah20-result h4 { margin:0 0 13px; font-size:15px; color:#e1ebfc; }
+.ah20-result-meta { display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px; }
+.ah20-result-meta span { background:#1e3145; color:#abc1da;border-radius:7px;font-size:10px;padding:5px 7px; }
+.ah20-result > p { color:#c7d2e4; font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere; }
+.ah20-result > button { min-height:38px;font-size:11px; }
+.ah20-usage { display:flex;flex-direction:column; gap:7px; }
+.ah20-usage-row { display:flex;flex-wrap:wrap;align-items:center;gap:8px 17px;padding:12px 10px;border:1px solid var(--ah-line);border-radius:9px;color:#a4b7d0;font-size:11px; }
+.ah20-usage-row b { color:#dee8f6; flex:1 1 190px; }
+@media (max-width: 760px) {
+  .ah20-compact { gap:6px 8px; margin-bottom:9px; padding:6px 9px; font-size:10px; }
+  .ah20-compact select { flex:1 1 160px;min-height:39px; font-size:11px; }
+  .ah20-model-grid, .ah20-comparison { grid-template-columns:1fr; }
+  .ah20-compare-pair { grid-template-columns:1fr; }
+  .ah20-model-card { padding:15px; }
+  .ah20-compact label { font-size:10px; }
+}
