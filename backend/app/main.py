@@ -9,19 +9,19 @@ from app.routes.notes import router as notes_router
 from app.routes.reminders import router as reminders_router
 from app.routes.calendar import router as calendar_router
 from app.routes.central_assistant import router as central_assistant_router
-from app.routes.homelab import router as homelab_router
 from app.routes.proxmenux import router as proxmenux_router
 from app.routes.push import router as push_router
 from app.routes.daily_actions import router as daily_actions_router
 from app.routes.telegram_chat import router as telegram_chat_router
 
 LEGACY_ENABLED = os.getenv("FEATURE_LEGACY_ENABLED", "false").lower() in ("true", "1", "yes")
+DIRECT_PROXMOX_ENABLED = os.getenv("FEATURE_DIRECT_PROXMOX_ENABLED", "false").lower() in ("true", "1", "yes")
 PUBLIC_ORIGIN = os.getenv("PUBLIC_ORIGIN", "").strip().rstrip("/")
 
 app = FastAPI(
     title="Alltagshelfer API",
     description="Selbstgehosteter Alltagsassistent mit Kalender, Aufgaben, Erinnerungen und Homelab",
-    version="0.15.0",
+    version="0.16.0",
 )
 
 # Block browser cross-origin writes when externally exposed. Non-browser bot requests
@@ -46,11 +46,15 @@ async def verify_browser_origin(request: Request, call_next):
 
 @app.get("/health", tags=["system"])
 async def health():
-    return {"status": "ok", "name": "Alltagshelfer", "version": "0.15.0"}
+    return {"status": "ok", "name": "Alltagshelfer", "version": "0.16.0"}
 
 app.include_router(auth_router)
 app.include_router(central_assistant_router)
-app.include_router(homelab_router)
+# Old Proxmox routes are archived and not registered by default.
+# Only ProxMenux runs in the normal app and assistant.
+if DIRECT_PROXMOX_ENABLED:
+    from app.routes.homelab import router as homelab_router
+    app.include_router(homelab_router)
 app.include_router(proxmenux_router)
 app.include_router(push_router)
 app.include_router(tasks_router)

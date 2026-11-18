@@ -39,7 +39,9 @@ export default function TodayPage() {
     const start = startOfDay(current)
     const end = addDays(start, 1)
     // ProxMenux is intentionally separate so a slow monitor cannot block the day view.
-    void getProxmenuxSummary().then(setMonitor).catch(() => {})
+    if (loadHomePreferences().homelab) {
+      void getProxmenuxSummary().then(setMonitor).catch(() => {})
+    } else setMonitor(null)
     try {
       const [e, t, r] = await Promise.allSettled([
         getCalendarEvents(start.toISOString(), end.toISOString()),
@@ -63,7 +65,12 @@ export default function TodayPage() {
   useEffect(() => {
     void load()
     const changed = () => { void load() }
-    const preferences = () => setPrefs(loadHomePreferences())
+    const preferences = () => {
+      const next = loadHomePreferences()
+      setPrefs(next)
+      if (next.homelab) void getProxmenuxSummary().then(setMonitor).catch(() => {})
+      else setMonitor(null)
+    }
     const recheckOnReturn = () => {
       if (document.visibilityState === 'visible' && Date.now() - lastRefresh.current > REFRESH_ON_RETURN_AFTER_MS) void load()
     }
@@ -175,6 +182,6 @@ export default function TodayPage() {
         <Link className="ah-card-footer" to="/homelab">Homelab öffnen <span>↗</span></Link>
       </section>}
     </div>
-    <p className="ah-footer-note">Alltagshelfer · v0.15.0 · {dayKey(now)} · <Link to="/settings">Kacheln anpassen</Link></p>
+    <p className="ah-footer-note">Alltagshelfer · v0.16.0 · {dayKey(now)} · <Link to="/settings">Kacheln anpassen</Link></p>
   </div>
 }

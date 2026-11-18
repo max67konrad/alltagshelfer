@@ -49,7 +49,7 @@ from app.services.memory_context import (
     structured_memory_context,
 )
 from app.services.project_actions import execute_project_actions, format_action_results
-from app.services.homelab import homelab_context
+from app.services.proxmenux_context import homelab_context
 from app.services.daily import get_or_create_inbox_project
 
 

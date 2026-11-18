@@ -1,12 +1,11 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { lazy, Suspense } from 'react'
-import './App.css'
-import './shell.css'
-import './theme-v011.css'
 import './mobile.css'
 import './mobile-v014.css'
 import './mobile-v0141.css'
 import './mobile-v015.css'
+import './auth-v016.css'
+import './desktop-v016.css'
 import RequireAuth from './auth/RequireAuth'
 import AppShell from './layout/AppShell'
 import LoginPage from './pages/LoginPage'
@@ -22,8 +21,6 @@ const DailyNotesPage = lazy(() => import('./pages/DailyNotesPage'))
 const DailyHomelabPage = lazy(() => import('./pages/DailyHomelabPage'))
 const DailySettingsPage = lazy(() => import('./pages/DailySettingsPage'))
 
-const OldHomelabSetup = lazy(() => import('./pages/HomelabPage'))
-
 export default function App() {
   return <Routes>
     <Route path="/login" element={<LoginPage />} />
@@ -36,7 +33,7 @@ export default function App() {
         <Route path="reminders" element={<Suspense fallback={<div className="ah-loading" role="status">Bereich wird geladen …</div>}><DailyRemindersPage /></Suspense>} />
         <Route path="notes" element={<Suspense fallback={<div className="ah-loading" role="status">Bereich wird geladen …</div>}><DailyNotesPage /></Suspense>} />
         <Route path="homelab" element={<Suspense fallback={<div className="ah-loading" role="status">Bereich wird geladen …</div>}><DailyHomelabPage /></Suspense>} />
-        <Route path="homelab/setup" element={<Suspense fallback={<p className="ah-muted">Lädt ...</p>}><OldHomelabSetup /></Suspense>} />
+        <Route path="homelab/setup" element={<Navigate to="/homelab" replace />} />
         <Route path="settings" element={<Suspense fallback={<div className="ah-loading" role="status">Bereich wird geladen …</div>}><DailySettingsPage /></Suspense>} />
       </Route>
     </Route>
