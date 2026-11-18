@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -84,6 +84,20 @@ def _zone(name: str) -> ZoneInfo:
         raise HTTPException(422, "Unbekannte Zeitzone") from exc
 
 
+def _ensure_single_user(db: Session) -> None:
+    """The legacy inbox/reminder tables are not user-owned yet.
+
+    Until the planned multi-user migration, never forward globally shared
+    personal data to multiple private Telegram accounts.
+    """
+    count = db.scalar(select(func.count(User.id)).where(User.is_active.is_(True)))
+    if count != 1:
+        raise HTTPException(
+            409,
+            "Morgenbriefing ist derzeit nur fuer einen aktiven Alltagshelfer-Benutzer freigegeben."
+        )
+
+
 def _local_due(pref: MorningBriefSetting, now: datetime) -> str | None:
     """Return today's date in the user's timezone during a 3-hour catch-up window."""
     local = now.astimezone(_zone(pref.timezone))
@@ -109,6 +123,8 @@ def change_settings(update: SettingsUpdate, user: CurrentUser, db: Db):
         _zone(data["timezone"])
     if data.get("enabled") is True and pref.telegram_chat_id is None:
         raise HTTPException(409, "Verbinde zuerst dein privates Telegram-Konto mit /link.")
+    if data.get("enabled") is True:
+        _ensure_single_user(db)
     for key, value in data.items():
         if value is None:
             raise HTTPException(422, "Dieses Feld darf nicht leer sein")
@@ -192,6 +208,7 @@ def confirm_pairing(payload: LinkRequest, auth: Service, db: Db):
 @router.post("/internal/manual")
 def manual_for_telegram(payload: ManualRequest, auth: Service, db: Db):
     _require_service(auth)
+    _ensure_single_user(db)
     pref = db.scalar(
         select(MorningBriefSetting).join(User, User.id == MorningBriefSetting.user_id).where(
             MorningBriefSetting.telegram_chat_id == payload.telegram_chat_id,
@@ -208,6 +225,10 @@ def manual_for_telegram(payload: ManualRequest, auth: Service, db: Db):
 @router.post("/internal/due")
 def claim_due(auth: Service, db: Db):
     _require_service(auth)
+    try:
+        _ensure_single_user(db)
+    except HTTPException:
+        return []
     now = datetime.now(timezone.utc)
     # The row lock and daily claim prevent duplicate dispatches even after restart.
     candidates = db.scalars(
