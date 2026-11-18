@@ -31,6 +31,7 @@ export default function AppShell() {
   const [message, setMessage] = useState('')
   const [online, setOnline] = useState(navigator.onLine)
   const [commandOpen, setCommandOpen] = useState(false)
+  const [dockCompact, setDockCompact] = useState(false)
   const [captureText, setCaptureText] = useState('')
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try { return localStorage.getItem('alltagshelfer.sidebar-collapsed.v1') === 'true' }
@@ -38,6 +39,7 @@ export default function AppShell() {
   })
   const closeCommand = useCallback(() => setCommandOpen(false), [])
   const currentPage = [...tabs, ...extras].find(item => item.to === location.pathname)?.label || 'Heute'
+  const activeTabIndex = tabs.findIndex(item => item.to === location.pathname)
   const captureParam = params.get('capture')
   const captureMode: CaptureMode | null = captureParam === 'task' || captureParam === 'reminder' || captureParam === 'note' ? captureParam : null
 
@@ -66,6 +68,25 @@ export default function AppShell() {
     window.addEventListener('keydown', handleShortcut)
     return () => window.removeEventListener('keydown', handleShortcut)
   }, [])
+  // iOS-style toolbar: reduce visual weight while scrolling down; expand on return.
+  // Passive listener, a small movement threshold and one state change per direction.
+  // No scroll animation, timers, network traffic or motion sensors.
+  useEffect(() => {
+    let previousY = window.scrollY
+    const handleScroll = () => {
+      const currentY = window.scrollY
+      const delta = currentY - previousY
+      previousY = currentY
+      if (currentY < 60) {
+        setDockCompact(false)
+      } else if (Math.abs(delta) > 9) {
+        setDockCompact(delta > 0)
+      }
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+  useEffect(() => { setDockCompact(false) }, [location.pathname])
   const closeCapture = useCallback(() => setParams(current => {
     const next = new URLSearchParams(current)
     next.delete('capture')
@@ -133,7 +154,8 @@ export default function AppShell() {
       {!online && <div className="ah-connectivity" role="status"><Icon name="activity" size={17}/> Keine Netzwerkverbindung. Bei Zugriff von unterwegs WireGuard prüfen.</div>}
       {message && <div className="ah-toast" role="status"><Icon name="shield" size={17}/>{message}</div>}
       <main className="ah-main"><Outlet /></main>
-      <nav className="ah-bottom-tabs" aria-label="Schnellnavigation">
+      <nav className={`ah-bottom-tabs ah-liquid-dock${dockCompact ? ' ah-dock-compact' : ''}`} aria-label="Schnellnavigation">
+        {activeTabIndex >= 0 && <span className="ah-dock-lens" aria-hidden="true" style={{ transform: `translateX(${activeTabIndex * 100}%)` }} />}
         {tabs.map(item => <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `ah-tab${isActive ? ' is-active' : ''}`}><Icon name={item.icon} size={21}/><span>{item.label}</span></NavLink>)}
       </nav>
     </div>
