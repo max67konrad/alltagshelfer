@@ -53,3 +53,30 @@ test('only frontend UI is wired to the new materials', () => {
     assert.ok(settings.includes(quality), 'Missing quality ' + quality)
   }
 })
+
+
+test('GPU canvas is actually visible in the stacking context', () => {
+  const css = read('src/liquid-system-v0221.css')
+  assert.match(css, /\.ah-liquid-backdrop\s*\{[^}]*z-index:\s*0/s)
+  assert.match(css, /\.ah-liquid-app\s*>\s*\.ah-shell/)
+  assert.match(css, /\.ah-liquid-app\s*>\s*\.auth-screen/)
+  assert.doesNotMatch(css, /\.ah-liquid-backdrop\s*\{[^}]*z-index:\s*-1/s)
+})
+
+test('iPhone chat stays clear of the header and floating dock', () => {
+  const css = read('src/liquid-system-v0221.css')
+  assert.match(css, /\.ah-assistant-v0141\s*\{\s*position:\s*fixed;[\s\S]*?top:\s*calc\(86px/)
+  assert.match(css, /bottom:\s*calc\(101px\s*\+\s*env\(safe-area-inset-bottom/)
+  assert.match(css, /\.ah-assistant-v0141:has\(\.ah-chat-form textarea:focus\)/)
+  assert.match(css, /\.ah-liquid-app:has\(\.ah-chat-form textarea:focus\)\s+\.ah-liquid-dock/)
+  assert.match(css, /\.ah-main\.ah-liquid-main:not\(:has\(\.ah-assistant-v0141\)\)/)
+  const pageMotion = read('src/ui/liquid/LiquidPageMotion.tsx')
+  assert.match(pageMotion, /location\.pathname === '\/assistant'/)
+})
+
+test('More sheet owns selection and restores focus when dismissed', () => {
+  const dock = read('src/ui/liquid/LiquidDock.tsx')
+  assert.match(dock, /moreOpen \|\| selected < 0 \? 4 : selected/)
+  assert.match(dock, /requestAnimationFrame\(\(\) => moreButtonRef\.current\?\.focus\(\)\)/)
+  assert.match(dock, /onClick=\{closeMore\}/)
+})
