@@ -22,6 +22,7 @@ const commands: PaletteCommand[] = [
   { id: 'reminders', label: 'Erinnerungen', description: 'Anstehende Erinnerungen', icon: 'reminders', to: '/reminders' },
   { id: 'notes', label: 'Notizen', description: 'Notizen öffnen', icon: 'notes', to: '/notes' },
   { id: 'homelab', label: 'Homelab', description: 'ProxMenux-Monitor öffnen', icon: 'homelab', to: '/homelab' },
+  { id: 'news', label: 'Nachrichten', description: 'Echte IT-, Sicherheits- und Weltnachrichten', icon: 'news', to: '/news' },
   { id: 'settings', label: 'Einstellungen', description: 'Deine App konfigurieren', icon: 'settings', to: '/settings' },
   { id: 'new-task', label: 'Neue Aufgabe', description: 'Aufgabe schnell erfassen', icon: 'plus', capture: 'task' },
   { id: 'new-reminder', label: 'Neue Erinnerung', description: 'Erinnerung schnell erstellen', icon: 'reminders', capture: 'reminder' },
