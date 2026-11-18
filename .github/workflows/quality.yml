@@ -28,6 +28,8 @@ jobs:
         run: npm run build
       - name: Verify iOS and PWA icons
         run: node frontend/scripts/verify-pwa-icons.mjs
+      - name: Test voice capture scroll and accessible fixed save actions
+        run: node --experimental-strip-types --test frontend/tests/captureScrollV0241.test.mjs
       - name: Test voice capture and transcription safety
         run: node --experimental-strip-types --test frontend/tests/voiceV024.test.mjs
       - name: Test iPhone smart floating header behaviour
