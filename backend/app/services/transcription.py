@@ -26,6 +26,11 @@ def transcribe_audio(
         "AUDIO_MODEL",
         "whisper-large-v3-turbo",
     )
+    # Never accept arbitrary transcription endpoints/models via environment.
+    # Both allowed Whisper variants are supported on Groq's free tier, subject
+    # to the account's own rate limits and billing configuration.
+    if model not in {"whisper-large-v3-turbo", "whisper-large-v3"}:
+        raise TranscriptionError("Unapproved transcription model")
 
     try:
         with httpx.Client(
