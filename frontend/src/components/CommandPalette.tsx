@@ -32,9 +32,10 @@ const commands: PaletteCommand[] = [
 interface CommandPaletteProps {
   onClose: () => void
   onCapture: (mode: CaptureMode) => void
+  onCaptureText: (text: string) => void
 }
 
-export default function CommandPalette({ onClose, onCapture }: CommandPaletteProps) {
+export default function CommandPalette({ onClose, onCapture, onCaptureText }: CommandPaletteProps) {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState(0)
@@ -91,6 +92,10 @@ export default function CommandPalette({ onClose, onCapture }: CommandPalettePro
     } else if (event.key === 'ArrowUp') {
       event.preventDefault()
       setActiveIndex(index => Math.max(index - 1, 0))
+    } else if (event.key === 'Enter' && results.length === 0 && query.trim()) {
+      event.preventDefault()
+      onClose()
+      onCaptureText(query.trim())
     } else if (event.key === 'Enter' && results.length > 0) {
       event.preventDefault()
       choose(results[Math.min(activeIndex, results.length - 1)])
@@ -141,7 +146,8 @@ export default function CommandPalette({ onClose, onCapture }: CommandPalettePro
           <span className="ah-command-label"><b>{item.label}</b><small>{item.description}</small></span>
           <span className="ah-command-arrow" aria-hidden="true">↗</span>
         </button>)}
-        {results.length === 0 && <p className="ah-command-empty">Keine passenden Aktionen gefunden.</p>}
+        {results.length === 0 && <p className="ah-command-empty">Keine passende Aktion. Du kannst den Satz direkt erfassen.</p>}
+        {query.trim() && <button type="button" className="ah-command-result ah-capture-command" onClick={() => { onClose(); onCaptureText(query.trim()) }}><span className="ah-command-icon"><Icon name="plus" size={19}/></span><span className="ah-command-label"><b>„{query.trim()}“ erfassen</b><small>Als Aufgabe, Erinnerung oder Notiz prüfen</small></span></button>}
       </div>
       <div className="ah-command-foot">↑ ↓ auswählen <span>·</span> Enter öffnen <span>·</span> Esc schließen</div>
     </section>
