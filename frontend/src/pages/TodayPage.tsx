@@ -59,7 +59,7 @@ export default function TodayPage() {
     })
   }, [])
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<void> => {
     if (loading.current) {
       // A quick capture or task edit may fire while the initial request is in
       // flight. Queue exactly one follow-up so the new item isn't lost.
