@@ -2,6 +2,8 @@
 
 ## Was ist neu?
 
+- **Tages-Cockpit:** Die Startseite hebt den nächsten sinnvollen Schritt aus echten Terminen, Aufgaben und fälligen Erinnerungen hervor; Aufgaben lassen sich direkt starten oder erledigen und Erinnerungen um 15 Minuten verschieben. Freie Zeitfenster werden ohne KI-Kosten aus den heutigen Kalenderdaten berechnet. Bei fehlendem Kalenderabruf werden keine freien Slots behauptet.
+- Ruhe statt Dashboard-Wirrwarr: Die bisherige Karte „Jetzt wichtig“ wird durch den handlungsorientierten Tagesstart ersetzt; die bekannten Kalender-/Aufgaben-/Erinnerungskarten bleiben darunter.
 - Neue Termine direkt in einen ausgewählten iCloud-Kalender schreiben (oder bewusst nur lokal speichern).
 - In „Verbundene Kalender → Details anzeigen“ einen schreibbaren iCloud-Kalender als Standard festlegen.
 - Einzeltermine bearbeiten: Titel, Beginn, Ende, Ganztagsmodus, Ort und Beschreibung.
@@ -46,7 +48,8 @@ Erwartet: API-Health-Version 0.17.0; Sidebar/Heute/Einstellungen ebenfalls v0.17
 
 ## Funktionstest
 
-1. Im Apple-Kalender einen **eigenen Testkalender** anlegen. In Alltagshelfer „Jetzt synchronisieren“, dann unter „Details anzeigen“ den Kalender als Standard setzen.
+1. Startseite öffnen und Tages-Cockpit prüfen: stärkste Priorität, nächster Termin, optionale Fokuszeit; Testaufgabe über „Starten“ bearbeiten.
+2. Im Apple-Kalender einen **eigenen Testkalender** anlegen. In Alltagshelfer „Jetzt synchronisieren“, dann unter „Details anzeigen“ den Kalender als Standard setzen.
 2. Neuen Termin im Alltagshelfer erstellen, Ziel iCloud-Testkalender wählen. Prüfen, ob er auf dem iPhone erscheint.
 3. Den Termin im Alltagshelfer ändern; im Apple Kalender kontrollieren.
 4. Auf dem iPhone einen einfachen **nicht wiederkehrenden Termin** erstellen. „Jetzt synchronisieren“ und in Alltagshelfer bearbeiten. Auf dem iPhone Änderung kontrollieren.
