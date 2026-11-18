@@ -175,7 +175,7 @@ class MorningBriefTests(unittest.TestCase):
         project = Project(title=INBOX_PROJECT_TITLE, status="active")
         self.db.add(project)
         self.db.flush()
-        now = datetime.now(timezone.utc)
+        now = datetime(2026, 11, 18, 10, tzinfo=timezone.utc)
         self.db.add_all([
             CalendarEvent(
                 title="Termin beim Kunden",
