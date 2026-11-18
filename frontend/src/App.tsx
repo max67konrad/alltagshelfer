@@ -16,6 +16,7 @@ import './quick-capture-v021.css'
 // The previous experimental glass stylesheet is retained in git but not loaded.
 import './liquid-system-v0221.css'
 import './performance-v023.css'
+import './smart-header-v0231.css'
 import RequireAuth from './auth/RequireAuth'
 import AppShell from './layout/AppShell'
 import LoginPage from './pages/LoginPage'

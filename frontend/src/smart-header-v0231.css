@@ -1,0 +1,33 @@
+/* v0.23.1 — Safari/PWA smart floating header.
+ * Only the top bar slides away. The bottom Liquid Dock remains stationary.
+ * Keep the v0.22.4 independent scroll area intact: move the TOP SPACING into
+ * that scroller, never change its height when the header toggles.
+ */
+@media (max-width: 760px) {
+  html[data-ah-theme] .ah-liquid-shell > .ah-workspace {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  html[data-ah-theme] .ah-liquid-shell .ah-main.ah-liquid-main {
+    /* Previously: workspace 80px + page 10px. The same 90px is now within
+       scrollable content so it can pass behind the header while scrolling. */
+    padding-top: 90px;
+  }
+  html[data-ah-theme] .ah-header.ah-liquid-topbar {
+    transition:
+      transform 240ms cubic-bezier(.22, 1, .36, 1),
+      opacity 180ms ease-out;
+    transform: translate3d(0, 0, 0);
+    will-change: transform;
+  }
+  html[data-ah-theme] .ah-header.ah-liquid-topbar.ah-header-hidden {
+    transform: translate3d(0, calc(-100% - env(safe-area-inset-top, 0px) - 20px), 0);
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+  html[data-ah-theme] .ah-header.ah-liquid-topbar {
+    transition: none;
+    will-change: auto;
+  }
+}
