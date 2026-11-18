@@ -484,3 +484,31 @@ html[data-ah-theme] .ah22-glass-toggle input { accent-color: var(--ah-accent); }
     backdrop-filter: none;
   }
 }
+
+
+/* Readable inactive mobile tabs and consistent accessibility preferences. */
+html[data-ah-theme] .ah-tab { color: var(--ah22-soft-ink); }
+html[data-ah-theme] .ah-tab.is-active { color: var(--ah-accent); }
+:root[data-ah-glass="reduced"] .ah-command-backdrop,
+:root[data-ah-glass="reduced"] .ah-capture-backdrop,
+:root[data-ah-glass="reduced"] .ah-chat-history-overlay {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-ah-theme] .ah-command-backdrop,
+  :root[data-ah-theme] .ah-capture-backdrop,
+  :root[data-ah-theme] .ah-chat-history-overlay {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  :root[data-ah-theme] {
+    --ah22-stroke: currentColor;
+    --ah22-shadow: none;
+  }
+  html[data-ah-theme] .ah-card,
+  html[data-ah-theme] .ah-stat,
+  html[data-ah-theme] .ah-focus-card { border-width: 2px; }
+}
