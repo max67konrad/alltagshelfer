@@ -7,7 +7,7 @@ import {
 
 import { useAuth } from '../auth/AuthContext'
 import Icon from '../ui/Icon'
-import RobotMark from '../ui/RobotMark'
+import BrandMark from '../ui/BrandMark'
 
 export default function LoginPage() {
   const { user, loading, loginUser } = useAuth()
@@ -39,7 +39,7 @@ export default function LoginPage() {
     return (
       <div className="auth-screen auth-screen-v011">
         <div className="auth-card auth-card-v011 auth-loading-card">
-          <RobotMark />
+          <BrandMark size={72} />
           <strong>Session wird geprüft ...</strong>
         </div>
       </div>
@@ -52,10 +52,10 @@ export default function LoginPage() {
 
   return (
     <div className="auth-screen auth-screen-v011">
-      <div className="auth-ambient" aria-hidden="true"><i /><i /><i /></div>
+      
       <form className="auth-card auth-card-v011" onSubmit={handleSubmit}>
         <div className="auth-brand-lockup">
-          <RobotMark />
+          <BrandMark size={72} />
           <div>
             <span className="eyebrow neon-eyebrow">ALLTAGSHELFER</span>
             <h1>Willkommen zurück.</h1>
