@@ -1,0 +1,65 @@
+/* v0.17: calendar editing; does not alter the shared shell or Ultrawide width. */
+.ah17-calendar .ah17-editor {
+  margin-bottom: 22px;
+  border-color: rgba(135, 158, 195, .34);
+}
+.ah17-editor .ah-section-heading { align-items: flex-start; }
+.ah17-editor .ah-section-heading h2 { overflow-wrap: anywhere; }
+.ah17-editor .ah17-all-day {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  margin-top: 15px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.ah17-editor .ah17-all-day input {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  accent-color: #7791c1;
+}
+.ah17-editor textarea { resize: vertical; min-height: 82px; }
+.ah17-editor-target {
+  padding: 9px 12px;
+  border: 1px solid var(--ah-line);
+  border-radius: 11px;
+  background: rgba(122, 147, 189, .075);
+}
+.ah17-source-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--ah-line);
+}
+.ah17-source-row .ah-calendar-source { flex: 1; min-width: 0; }
+.ah17-default {
+  flex: none;
+  border: 1px solid rgba(142, 161, 194, .36);
+  border-radius: 9px;
+  background: rgba(143, 165, 204, .10);
+  color: #c6d1e7;
+  padding: 8px 10px;
+  font-size: 11px;
+}
+.ah17-default.is-default {
+  background: rgba(86, 137, 116, .18);
+  color: #a7dac6;
+  border-color: rgba(130, 190, 165, .33);
+}
+.ah17-event { gap: 10px; }
+.ah17-event .ah-event-content { overflow-wrap: anywhere; }
+.ah17-actions { display: flex; flex: none; align-items: center; gap: 8px; }
+.ah17-actions .ah-secondary-action { min-height: 35px; padding: 7px 10px; font-size: 11px; }
+.ah17-delete { color: #d8a5af; width: 35px; height: 35px; min-width: 35px; }
+.ah17-delete:hover { color: #ffbdc7; border-color: rgba(221, 135, 149, .48); }
+.ah17-readonly { font-size: 10px; color: #b3b6c5; }
+@media (max-width: 760px) {
+  .ah17-event { flex-wrap: wrap; }
+  .ah17-event .ah-event-content { flex-basis: calc(100% - 92px); }
+  .ah17-actions { width: 100%; justify-content: flex-end; margin-top: 4px; }
+  .ah17-actions .ah-secondary-action { min-height: 40px; }
+  .ah17-delete { width: 40px; height: 40px; }
+}
